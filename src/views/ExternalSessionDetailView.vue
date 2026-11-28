@@ -138,28 +138,32 @@
             </label>
 
             <label class="field">
-              <span>Ім'я клієнта (опційно)</span>
+              <span>Ім'я клієнта</span>
               <input
-                v-model="editDraft.guest_name"
+                :value="session.guest_name || ''"
                 class="input"
                 type="text"
-                maxlength="120"
-                :disabled="isCancelled || savePending"
+                readonly
+                aria-describedby="external-session-guest-identity-note"
               />
             </label>
 
             <label class="field">
-              <span>Ел. пошта клієнта (опційно)</span>
+              <span>Ел. пошта клієнта</span>
               <input
-                v-model="editDraft.guest_email"
+                :value="session.guest_email || ''"
                 class="input"
                 type="email"
-                maxlength="255"
-                :disabled="isCancelled || savePending"
+                readonly
+                aria-describedby="external-session-guest-identity-note"
               />
             </label>
           </div>
 
+          <p id="external-session-guest-identity-note" class="muted">
+            Ім’я та ел. пошта збережені для цієї консультації й не редагуються.
+            Для іншого клієнта створіть нову сесію без реєстрації.
+          </p>
           <div class="actions-row">
             <button class="btn" type="button" :disabled="isCancelled || savePending" @click="submitSave">
               {{ savePending ? 'Зберігаємо…' : 'Зберегти зміни' }}
@@ -422,8 +426,6 @@ type EditDraft = {
   session_format: SessionFormat
   meeting_url: string
   offline_location_snapshot: string
-  guest_name: string
-  guest_email: string
 }
 
 type InviteAction = 'create' | 'revoke' | 'regenerate' | null
@@ -450,8 +452,6 @@ const editDraft = ref<EditDraft>({
   session_format: 'online',
   meeting_url: '',
   offline_location_snapshot: '',
-  guest_name: '',
-  guest_email: '',
 })
 
 const inviteLoading = ref(false)
@@ -619,8 +619,6 @@ function syncEditDraft(next: ExternalSessionRecord) {
     session_format: next.session_format === 'offline' ? 'offline' : 'online',
     meeting_url: next.meeting_url || '',
     offline_location_snapshot: next.offline_location_snapshot || '',
-    guest_name: next.guest_name || '',
-    guest_email: next.guest_email || '',
   }
 }
 
@@ -711,8 +709,6 @@ async function submitSave() {
       offline_location_snapshot: isEditOnline.value
         ? null
         : editDraft.value.offline_location_snapshot.trim() || null,
-      guest_name: editDraft.value.guest_name.trim() || null,
-      guest_email: editDraft.value.guest_email.trim() || null,
     }
     const updated = await updateExternalSession(session.value.id, payload)
     session.value = updated

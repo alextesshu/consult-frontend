@@ -661,6 +661,51 @@ describe('TherapistClientsView', () => {
     })
   })
 
+  it.each(['registered', 'manual'] as const)('keeps %s archive context on rejection and closes only on success', async (kind) => {
+    mockedApiGet.mockImplementation(async (url) => {
+      if (url === CLIENTS_URL) return kind === 'registered'
+        ? [{ id: 1, client_id: 44, state: 'ACTIVE', client_name: 'Synthetic Registered', last_session_at: null, upcoming_count: 1 }]
+        : []
+      if (url === CLIENT_RECORDS_URL) return kind === 'manual'
+        ? [manualClientRecord({ id: 203, display_name: 'Synthetic Manual' })]
+        : []
+      if (url === REMINDERS_URL || url === SESSIONS_URL) return []
+      throw new Error(`Unexpected apiGet call: ${url}`)
+    })
+    let rejectMutation!: (reason: unknown) => void
+    const pending = new Promise<any>((_resolve, reject) => { rejectMutation = reject })
+    const mutation = kind === 'manual' ? mockedApiPost : mockedApiPatch
+    mutation.mockReturnValueOnce(pending)
+    const { container } = renderView()
+    const card = await waitFor(() => {
+      const node = container.querySelector(kind === 'manual' ? '#manual-client-record-203' : '.client-card')
+      expect(node).toBeInstanceOf(HTMLElement)
+      return node as HTMLElement
+    })
+    await openAccordionSection(card, 'Керування клієнтом')
+    await fireEvent.click(within(card).getByRole('button', { name: 'Завершити роботу' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Завершити роботу з клієнтом?' })
+    const confirm = within(dialog).getByRole('button', { name: 'Завершити роботу' })
+    await fireEvent.click(confirm)
+    expect(confirm).toBeDisabled()
+    expect(dialog).toBeInTheDocument()
+    await fireEvent.click(confirm)
+    expect(mutation).toHaveBeenCalledTimes(1)
+    rejectMutation({ response: { status: 400, data: {
+      code: 'CLIENT_HAS_OPEN_SESSIONS', detail: 'Changed limit wording must not trigger a plan message.',
+    } } })
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('У клієнта є заплановані або підтверджені сесії')
+    expect(dialog).toBeInTheDocument()
+    expect(card.querySelector('.client-status--archived')).not.toBeInTheDocument()
+    expect(confirm).toBeEnabled()
+    mutation.mockResolvedValueOnce(kind === 'manual'
+      ? manualClientRecord({ id: 203, display_name: 'Synthetic Manual', status: 'archived' }) as any
+      : undefined as any)
+    await fireEvent.click(confirm)
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Завершити роботу з клієнтом?' })).not.toBeInTheDocument())
+    expect(mutation).toHaveBeenCalledTimes(2)
+  })
+
   it('cancels ending work without calling archive endpoint', async () => {
     mockedApiGet.mockImplementation(async (url) => {
       if (url === CLIENTS_URL)

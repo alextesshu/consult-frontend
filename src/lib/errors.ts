@@ -1,4 +1,8 @@
-﻿export function getApiErrorMessage(err: unknown, fallback: string) {
+﻿import { getQuotaIntegrityErrorMessage } from './quotaIntegrityErrors'
+
+export function getApiErrorMessage(err: unknown, fallback: string) {
+  const quotaMessage = getQuotaIntegrityErrorMessage(err)
+  if (quotaMessage) return quotaMessage
   const isHtmlErrorPayload = (value: string): boolean => {
     const trimmed = value.trim().toLowerCase()
     return (
