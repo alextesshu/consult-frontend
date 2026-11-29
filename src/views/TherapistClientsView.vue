@@ -2466,6 +2466,7 @@
           </div>
           <button class="icon-btn" type="button" aria-label="Закрити" @click="closeArchiveClientConfirm">×</button>
         </div>
+        <p v-if="archiveClientError" class="error" role="alert">{{ archiveClientError }}</p>
         <div class="manual-client-modal__actions">
           <button class="btn btn--ghost" type="button" @click="closeArchiveClientConfirm">Скасувати</button>
           <button class="btn" type="button" :disabled="isArchiveClientConfirmLoading" @click="confirmArchiveClient">
@@ -3009,6 +3010,7 @@ import DatePickerField from '../components/DatePickerField.vue'
 import ClientPaymentsOverview from '../components/ClientPaymentsOverview.vue'
 import { formatUkDateCompact, formatUkDateTimeCompact } from '../lib/dateTime'
 import { getApiErrorMessage } from '../lib/errors'
+import { getQuotaIntegrityErrorMessage } from '../lib/quotaIntegrityErrors'
 import { openClientWorkbookWindow } from '../lib/workbookWindow'
 import { useToast } from '../composables/useToast'
 import {
@@ -3383,6 +3385,7 @@ const clientConditionsForm = ref<ClientConditionsFormState>({
   custom_price_amount: '',
 })
 const archiveClientConfirm = ref<ArchiveClientConfirmState | null>(null)
+const archiveClientError = ref('')
 const regularTimeUpdateConfirm = ref<RegularTimeUpdateConfirmState | null>(null)
 const accountInviteStateByRecordId = ref<Record<number, AccountInviteState>>({})
 const materialsStateByScopeKey = ref<Record<string, ClientMaterialsState>>({})
@@ -7006,6 +7009,8 @@ async function openContactConflictCandidate(candidate: ClientRecordContactConfli
 }
 
 function manualClientErrorMessage(err: unknown, fallback: string) {
+  const quotaMessage = getQuotaIntegrityErrorMessage(err)
+  if (quotaMessage) return quotaMessage
   const data = (err as { response?: { data?: any } })?.response?.data
   const raw = [
     data?.detail,
@@ -7026,23 +7031,28 @@ function manualClientErrorMessage(err: unknown, fallback: string) {
 
 function openArchiveClientConfirm(payload: ArchiveClientConfirmState) {
   if (!payload.id) return
+  archiveClientError.value = ''
   archiveClientConfirm.value = payload
 }
 
 function closeArchiveClientConfirm() {
   if (isArchiveClientConfirmLoading.value) return
+  archiveClientError.value = ''
   archiveClientConfirm.value = null
 }
 
 async function confirmArchiveClient() {
   const pending = archiveClientConfirm.value
-  if (!pending) return
-  if (pending.type === 'manual') {
-    await archiveManualClient(pending.id)
+  if (!pending || isArchiveClientConfirmLoading.value) return
+  archiveClientError.value = ''
+  const success = pending.type === 'manual'
+    ? await archiveManualClient(pending.id)
+    : await archiveClient(pending.id)
+  if (success) {
+    archiveClientConfirm.value = null
   } else {
-    await archiveClient(pending.id)
+    archiveClientError.value = error.value || 'Не вдалося завершити роботу з клієнтом. Спробуйте ще раз.'
   }
-  archiveClientConfirm.value = null
 }
 
 async function submitManualClient(allowContactDuplicate = false) {
@@ -7092,15 +7102,17 @@ async function submitManualClient(allowContactDuplicate = false) {
   }
 }
 
-async function archiveClient(id: number) {
-  if (!id) return
+async function archiveClient(id: number): Promise<boolean> {
+  if (!id) return false
   setActionLoading(id, true)
   error.value = ''
   try {
     await apiPatch(`/cabinet/clients/${id}/archive/`)
     await loadClients()
+    return true
   } catch (err: any) {
     error.value = getApiErrorMessage(err, '\u041d\u0435 \u0432\u0434\u0430\u043b\u043e\u0441\u044f \u0430\u0440\u0445\u0456\u0432\u0443\u0432\u0430\u0442\u0438 \u043a\u043b\u0456\u0454\u043d\u0442\u0430')
+    return false
   } finally {
     setActionLoading(id, false)
   }
@@ -7120,8 +7132,8 @@ async function restoreClient(id: number) {
   }
 }
 
-async function archiveManualClient(id: number) {
-  if (!id) return
+async function archiveManualClient(id: number): Promise<boolean> {
+  if (!id) return false
   setManualActionLoading(id, true)
   error.value = ''
   try {
@@ -7132,8 +7144,10 @@ async function archiveManualClient(id: number) {
     } else {
       await loadManualClientRecords()
     }
+    return true
   } catch (err: any) {
     error.value = manualClientErrorMessage(err, 'Не вдалося архівувати клієнта.')
+    return false
   } finally {
     setManualActionLoading(id, false)
   }

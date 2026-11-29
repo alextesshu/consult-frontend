@@ -50,7 +50,7 @@ vi.mock('../lib/api', async () => {
     regenerateExternalSessionInvite: vi.fn(),
     requestExternalSessionPayment: vi.fn(),
     markExternalSessionPaymentPaid: vi.fn(),
-    getApiErrorMessage: vi.fn((_error: unknown, fallback: string) => fallback),
+    getApiErrorMessage: actual.getApiErrorMessage,
   }
 })
 
@@ -688,4 +688,47 @@ describe('ExternalSessionDetailView', () => {
     expect(screen.queryByRole('button', { name: 'Перевидати' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Відкликати' })).not.toBeInTheDocument()
   })
+  it.each([false, true])('keeps identity read-only and out of reschedule (empty=%s)', async (empty) => {
+    mockedFetchExternalSessionDetail.mockResolvedValue(baseSession({ guest_name: empty ? null : 'Guest User', guest_email: empty ? null : 'guest@example.com' }) as any)
+    mockedUpdateExternalSession.mockResolvedValue(baseSession({ starts_at: '2099-06-20T10:00:00Z' }) as any)
+    const { container } = renderView()
+    await screen.findByText('Деталі сесії без реєстрації')
+    await fireEvent.click(screen.getByRole('button', { name: 'Редагувати / перенести' }))
+    const name = screen.getByLabelText("Ім'я клієнта") as HTMLInputElement
+    const email = screen.getByLabelText('Ел. пошта клієнта') as HTMLInputElement
+    expect(name).toHaveAttribute('readonly')
+    expect(email).toHaveAttribute('readonly')
+    expect(name).toHaveValue(empty ? '' : 'Guest User')
+    expect(email).toHaveValue(empty ? '' : 'guest@example.com')
+    expect(document.getElementById(name.getAttribute('aria-describedby') || '')).toHaveTextContent('не редагуються')
+    // Programmatic DOM tampering must not add identity to PATCH.
+    await fireEvent.update(name, 'Another Guest')
+    await fireEvent.update(email, 'other@example.com')
+    await fireEvent.update(container.querySelector('input[type="date"]')!, '2099-06-20')
+    await fireEvent.click(screen.getByRole('button', { name: 'Зберегти зміни' }))
+    await waitFor(() => expect(mockedUpdateExternalSession).toHaveBeenCalledTimes(1))
+    const payload = mockedUpdateExternalSession.mock.calls[0]![1]
+    expect(payload).not.toHaveProperty('guest_name')
+    expect(payload).not.toHaveProperty('guest_email')
+    expect(payload.duration_minutes).toBe(60)
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Сесію без реєстрації оновлено.'))
+  })
+
+  it.each([
+    ['EXTERNAL_SESSION_ENDED', 'Час цієї сесії вже минув.'],
+    ['EXTERNAL_SESSION_GUEST_IMMUTABLE', 'Ім’я та ел. пошту клієнта цієї сесії змінити не можна.'],
+  ])('preserves session and draft after %s rejection', async (code, copy) => {
+    mockedUpdateExternalSession.mockRejectedValue({ response: { status: 400, data: { code, detail: 'Changed backend detail.' } } })
+    const { container } = renderView()
+    await screen.findByText('Деталі сесії без реєстрації')
+    await fireEvent.click(screen.getByRole('button', { name: 'Редагувати / перенести' }))
+    await fireEvent.update(container.querySelector('input[type="date"]')!, '2099-06-20')
+    await fireEvent.click(screen.getByRole('button', { name: 'Зберегти зміни' }))
+    expect(await screen.findByText((text) => text.startsWith(copy!))).toBeInTheDocument()
+    expect(container.querySelector('input[type="date"]')).toHaveValue('2099-06-20')
+    expect(screen.getByLabelText("Ім'я клієнта")).toHaveValue('Guest User')
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(mockedFetchExternalSessionDetail).toHaveBeenCalledTimes(1)
+  })
+
 })

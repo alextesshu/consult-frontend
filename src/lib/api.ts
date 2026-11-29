@@ -1,4 +1,5 @@
 import { http } from './http'
+import { getQuotaIntegrityErrorMessage } from './quotaIntegrityErrors'
 import type { AxiosRequestConfig } from 'axios'
 import type { ProfessionalFocus } from '../constants/professionalFocus'
 import type { RegistrationAttributionPayload } from './registrationAttribution'
@@ -25,6 +26,8 @@ type SignupResponse = TokenResponse & {
 }
 
 export function getApiErrorMessage(err: unknown, fallback: string): string {
+  const quotaMessage = getQuotaIntegrityErrorMessage(err)
+  if (quotaMessage) return quotaMessage
   const anyErr = err as any
   const detail = anyErr?.response?.data?.detail
   if (typeof detail === 'string' && detail.trim()) return detail
