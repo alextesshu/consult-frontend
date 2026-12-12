@@ -672,6 +672,8 @@ import { normalizeMeetingUrl, canJoinExternalMeeting } from './lib/sessionExecut
 import { hasAdminRole, hasClientRole, hasSpecialistRole, normalizeUserRoles } from './lib/entitlementReconcile'
 import { resolveDjangoAdminUrl, spaRouteTargetPath } from './lib/navigationTargets'
 import { useToast } from './composables/useToast'
+import { useExtraSlotSales } from './composables/useExtraSlotSales'
+import { EXTRA_SLOT_SALES_CLOSED_COPY, type ExtraSlotSalesCapability } from './lib/extraSlotSales'
 import { useNotifications, type BellNotification } from './composables/useNotifications'
 import type { ToastAction } from './stores/toast'
 import {
@@ -683,6 +685,7 @@ import {
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const { salesClosed: extraSlotSalesClosed } = useExtraSlotSales()
 const isAuthenticated = computed(() => Boolean(auth.accessToken))
 const isHome = computed(() => route.path === '/')
 const isTour = computed(() => route.path === '/tour')
@@ -1145,6 +1148,10 @@ const supplementalNotifications = computed<BellNotification[]>(() => {
 })
 
 function activeClientLimitHint(snapshot: Record<string, unknown> | null | undefined) {
+  const policy = snapshot?.extra_slot_sales as ExtraSlotSalesCapability | null | undefined
+  if (extraSlotSalesClosed.value || policy?.sales_open === false) {
+    return { text: 'Досягнуто ліміт активних клієнтів', hint: EXTRA_SLOT_SALES_CLOSED_COPY }
+  }
   if (snapshot?.can_buy_extra_slot === true) {
     if (snapshot.upgrade_required_plan === 'LEADER') {
       return {
