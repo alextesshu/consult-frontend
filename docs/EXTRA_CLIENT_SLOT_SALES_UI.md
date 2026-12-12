@@ -14,8 +14,9 @@ private quota rights remain visible and the backend remains authoritative.
 
 After closure, Billing hides the new request button, quantity selector and
 200 UAH marketing; keeps granted capacity and pending/latest requests; uses
-separate closure copy, not "maximum quota reached". App hints and public Tour
-advertising follow the same policy. PRO/LEADER prices and actual quotas are
+separate closure copy, not "maximum quota reached". App hints, public Tour/Home
+advertising and the optional expansion phrase in Signup follow the same policy.
+Signup actions and trial promises are unchanged. PRO/LEADER prices and actual quotas are
 unchanged. Shared Billing and App are covered in both v1/v2 modes. No rollout,
 auth, booking, downgrade, trial or beta behavior changes.
 
@@ -32,7 +33,7 @@ or design-system replacement is authorized or performed.
 - Approve enable AND exact aware UTC cutoff separately; proposed timestamp
   `2026-12-31T22:00:00Z` is not authorization to change active configuration.
 - Deploy backend then frontend under separate approval, initially inactive.
-- Verify guest Tour, specialist Billing and quota notifications in v1/v2;
+- Verify guest Tour/Home/Signup, specialist Billing and quota notifications in v1/v2;
   preserve existing slot counts, pending/latest requests and ordinary plan CTAs.
 - Reload after activation configuration changes and check live boundary behavior.
   An already-open document cannot discover a previously unannounced configuration

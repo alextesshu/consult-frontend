@@ -133,7 +133,7 @@
 
         </div>
         <div class="pc2-home__plans">
-          <article v-for="plan in pricingPlans" :key="plan.name" class="pc2-home__plan" :class="{ 'pc2-home__plan--pro': plan.name === 'Pro' }">
+          <article v-for="plan in visiblePricingPlans" :key="plan.name" class="pc2-home__plan" :class="{ 'pc2-home__plan--pro': plan.name === 'Pro' }">
             <p v-if="plan.badge" class="pc2-home__plan-badge">{{ plan.badge }}</p>
             <h3>{{ plan.name }}</h3>
             <p class="pc2-home__plan-price">{{ plan.price }}</p>
@@ -158,7 +158,7 @@
             <h3 id="trial-title">30 днів Pro безкоштовно</h3>
             <p>Після реєстрації ви отримуєте 30 днів доступу до розширених можливостей Pro Consult без оплати.</p>
             <p>Спробуйте Pro на своїй реальній практиці: працюйте з клієнтами, ведіть сесії, контролюйте оплати, використовуйте блог, матеріали, аналітику та інші інструменти.</p>
-            <p>Після 30 днів вирішіть, що підходить саме вам: залишитись на Start, розширити ліміт клієнтів або продовжити роботу на Pro.</p>
+            <p>Після 30 днів вирішіть, що підходить саме вам: залишитись на Start<span v-if="salesVerifiedOpen">, розширити ліміт клієнтів</span> або продовжити роботу на Pro.</p>
           </div>
           <RouterLink class="pc2-btn pc2-btn--secondary" to="/signup">Спробувати Pro 30 днів безкоштовно</RouterLink>
         </article>
@@ -490,7 +490,7 @@
         </div>
 
         <div class="pricing__grid">
-          <article v-for="plan in pricingPlans" :key="plan.name" class="plan-card" :class="{ 'plan-card--pro': plan.name === 'Pro' }">
+          <article v-for="plan in visiblePricingPlans" :key="plan.name" class="plan-card" :class="{ 'plan-card--pro': plan.name === 'Pro' }">
             <p v-if="plan.badge" class="plan-card__badge">{{ plan.badge }}</p>
             <h3>{{ plan.name }}</h3>
             <p class="plan-card__price">{{ plan.price }}</p>
@@ -515,7 +515,7 @@
             <h3 id="trial-title">30 днів Pro безкоштовно</h3>
             <p>Після реєстрації ви отримуєте 30 днів доступу до розширених можливостей Pro Consult без оплати.</p>
             <p>Спробуйте Pro на своїй реальній практиці: працюйте з клієнтами, ведіть сесії, контролюйте оплати, використовуйте блог, матеріали, аналітику та інші інструменти.</p>
-            <p>Після 30 днів вирішіть, що підходить саме вам: залишитись на Start, розширити ліміт клієнтів або продовжити роботу на Pro.</p>
+            <p>Після 30 днів вирішіть, що підходить саме вам: залишитись на Start<span v-if="salesVerifiedOpen">, розширити ліміт клієнтів</span> або продовжити роботу на Pro.</p>
           </div>
           <RouterLink class="btn btn--ghost" to="/signup">Спробувати Pro 30 днів безкоштовно</RouterLink>
         </article>
@@ -554,6 +554,7 @@
 </template>
 
 <script setup lang="ts">
+import { useExtraSlotSales } from '../composables/useExtraSlotSales'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -581,6 +582,7 @@ type IconKey =
 
 const router = useRouter()
 const auth = useAuthStore()
+const { salesVerifiedOpen } = useExtraSlotSales()
 const isAuthenticated = computed(() => Boolean(auth.accessToken))
 const roles = computed(() => auth.me?.user.roles ?? auth.user?.roles ?? [])
 const billingCycle = ref<'monthly' | 'yearly'>('monthly')
@@ -739,10 +741,15 @@ const pricingPlans = computed(() => [
   },
 ])
 
-const pricingLimitDetails = [
-  'Для Start і Pro доступне розширення ліміту активних клієнтів.',
+const visiblePricingPlans = computed(() => pricingPlans.value.map((plan) => ({
+  ...plan,
+  features: plan.features.filter((feature) => salesVerifiedOpen.value || !feature.startsWith('Можна розширити ліміт')),
+})))
+
+const pricingLimitDetails = computed(() => [
+  ...(salesVerifiedOpen.value ? ['Для Start і Pro доступне розширення ліміту активних клієнтів.'] : []),
   'Pro Consult не бере відсоток із консультацій на жодному тарифі.',
-]
+])
 
 const resolveCabinetRoute = () => {
   if (roles.value.includes('SPECIALIST') || roles.value.includes('THERAPIST')) return '/cabinet'

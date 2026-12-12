@@ -15,7 +15,7 @@
       <h1 class="title auth__title">Створіть профіль спеціаліста в Pro Consult.</h1>
       <p class="muted auth__subtitle">
         Ранній доступ активується автоматично після реєстрації. Під час раннього доступу ви можете спробувати
-        розширені можливості без промокоду, а далі залишитися на Start, розширити ліміт активних клієнтів або
+        розширені можливості без промокоду, а далі залишитися на Start<span v-if="salesVerifiedOpen">, розширити ліміт активних клієнтів</span> або
         перейти на PRO.
       </p>
 
@@ -148,6 +148,7 @@
 </template>
 
 <script setup lang="ts">
+import { useExtraSlotSales } from '../composables/useExtraSlotSales'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -173,6 +174,7 @@ const dualRoleLoading = ref(false)
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const { salesVerifiedOpen } = useExtraSlotSales()
 const { loading } = storeToRefs(auth)
 const roles = computed(() => auth.me?.user.roles ?? auth.user?.roles ?? [])
 const isClientOnly = computed(

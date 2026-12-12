@@ -5,6 +5,9 @@ import { stringifyQuery, type LocationQuery } from 'vue-router'
 import { applyUiVersion } from '../lib/uiVersion'
 import SignupView from './SignupView.vue'
 import { enableSpecialist } from '../lib/api'
+import { fetchExtraSlotSales } from '../lib/extraSlotSales'
+
+vi.mock('../lib/extraSlotSales', () => ({ fetchExtraSlotSales: vi.fn() }))
 import {
   clearSpecialistRegistrationAttribution,
   getSpecialistRegistrationAttribution,
@@ -85,6 +88,7 @@ function renderView() {
 }
 
 beforeEach(() => {
+  vi.mocked(fetchExtraSlotSales).mockResolvedValue({ sales_open: true, reason: null, closes_at: null, evaluated_at: '2026-12-12T00:00:00Z' })
   applyUiVersion('v1')
   routeState.query = {}
   mockPush.mockReset()
@@ -100,6 +104,16 @@ beforeEach(() => {
 })
 
 describe('SignupView dual-role enable flow', () => {
+  it.each(['v1', 'v2'] as const)('does not promise new extra slots after closure in %s signup', async (ui) => {
+    applyUiVersion(ui)
+    vi.mocked(fetchExtraSlotSales).mockResolvedValue({ sales_open: false, reason: 'EXTRA_CLIENT_SLOT_SALES_CLOSED', closes_at: null, evaluated_at: '2027-01-01T00:00:00Z' })
+    const { container } = renderView()
+    await waitFor(() => expect(fetchExtraSlotSales).toHaveBeenCalled())
+    expect(container).not.toHaveTextContent('розширити ліміт активних клієнтів')
+    expect(screen.getByRole('button', { name: 'Створити акаунт' })).toBeInTheDocument()
+    expect(container).toHaveTextContent('Start — 0 грн')
+    expect(mockSignup).not.toHaveBeenCalled()
+  })
   it('uses enable-specialist flow for authenticated client-only user', async () => {
     mockMe.value = {
       user: {
@@ -126,13 +140,13 @@ describe('SignupView dual-role enable flow', () => {
     })
   })
 
-  it('shows automatic early access copy without promo-code dependency', () => {
+  it('shows automatic early access copy without promo-code dependency', async () => {
     renderView()
 
     expect(screen.getByText(/Ранній доступ активується автоматично після реєстрації/)).toBeInTheDocument()
     expect(screen.getAllByText(/без промокоду/).length).toBeGreaterThan(0)
     expect(screen.getByText(/далі залишитися на Start/)).toBeInTheDocument()
-    expect(screen.getByText(/розширити ліміт активних клієнтів/)).toBeInTheDocument()
+    expect(await screen.findByText(/розширити ліміт активних клієнтів/)).toBeInTheDocument()
     expect(screen.getByText(/Без картки/)).toBeInTheDocument()
     expect(screen.getByText(/Профіль не публікується автоматично/)).toBeInTheDocument()
     expect(screen.getByText(/Start — 0 грн/)).toBeInTheDocument()

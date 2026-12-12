@@ -6,6 +6,10 @@ import HomeView from './HomeView.vue'
 import { applyUiVersion } from '../lib/uiVersion'
 import { useAuthStore } from '../stores/auth'
 import { productAnalytics } from '../lib/productAnalytics'
+import { flushPromises } from '@vue/test-utils'
+import { fetchExtraSlotSales } from '../lib/extraSlotSales'
+
+vi.mock('../lib/extraSlotSales', () => ({ fetchExtraSlotSales: vi.fn() }))
 
 vi.mock('../lib/productAnalytics', () => ({
   productAnalytics: { capture: vi.fn(), initialize: vi.fn(), identify: vi.fn(), reset: vi.fn() },
@@ -59,13 +63,26 @@ async function renderHome(options?: { authenticated?: boolean; roles?: string[] 
     },
   })
 
+  await flushPromises()
   return { router, ...result }
 }
 
-beforeEach(() => { applyUiVersion('v1'); vi.clearAllMocks() })
+beforeEach(() => {
+  applyUiVersion('v1'); vi.clearAllMocks()
+  vi.mocked(fetchExtraSlotSales).mockResolvedValue({ sales_open: true, reason: null, closes_at: null, evaluated_at: '2026-12-12T00:00:00Z' })
+})
 afterEach(() => { vi.unstubAllGlobals(); applyUiVersion('v1') })
 
 describe('HomeView', () => {
+  it.each(['v1', 'v2'] as const)('does not promise extra-slot expansion after closure in %s', async (ui) => {
+    applyUiVersion(ui)
+    vi.mocked(fetchExtraSlotSales).mockResolvedValue({ sales_open: false, reason: 'EXTRA_CLIENT_SLOT_SALES_CLOSED', closes_at: null, evaluated_at: '2027-01-01T00:00:00Z' })
+    const { container } = await renderHome()
+    await waitFor(() => expect(fetchExtraSlotSales).toHaveBeenCalled())
+    expect(container).not.toHaveTextContent(/розширити ліміт|доступне розширення ліміту/)
+    expect(container).toHaveTextContent('3 активні клієнти включено')
+    expect(container).toHaveTextContent('20 активних клієнтів включено')
+  })
   it('captures the client discovery CTA once without properties', async () => {
     const { container } = await renderHome()
     const hero = container.querySelector('.home-hero') as HTMLElement
@@ -286,7 +303,7 @@ describe('HomeView', () => {
     expect(within(commission).getByText('Ви оплачуєте доступ до професійного простору — не комісію з кожної проведеної консультації.')).toBeInTheDocument()
     const trial = screen.getByRole('article', { name: '30 днів Pro безкоштовно' })
     expect(within(trial).getByText('Спробуйте Pro на своїй реальній практиці: працюйте з клієнтами, ведіть сесії, контролюйте оплати, використовуйте блог, матеріали, аналітику та інші інструменти.')).toBeInTheDocument()
-    expect(within(trial).getByText('Після 30 днів вирішіть, що підходить саме вам: залишитись на Start, розширити ліміт клієнтів або продовжити роботу на Pro.')).toBeInTheDocument()
+    expect(trial).toHaveTextContent('Після 30 днів вирішіть, що підходить саме вам: залишитись на Start, розширити ліміт клієнтів або продовжити роботу на Pro.')
     const pricing = container.querySelector('#pricing') as HTMLElement
     const children = Array.from(pricing.children)
     const toggleIndex = children.indexOf(within(pricing).getByRole('group', { name: 'Період оплати' }))
