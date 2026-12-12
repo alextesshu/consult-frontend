@@ -1327,6 +1327,28 @@ describe('App shell', () => {
     expect(document.body).not.toHaveTextContent('䳿')
   })
 
+  it.each(['v1', 'v2'] as const)('does not advertise closed extra-slot sales in %s over-limit notifications', async (ui) => {
+    applyUiVersion(ui)
+    await renderWithProviders({
+      initialPath: '/cabinet', roles: ['SPECIALIST'],
+      meOverrides: {
+        effective_entitlements: {
+          plan: 'START', active_client_limit: 3,
+          active_client_entitlement: {
+            used: 4, effective_limit: 3, can_buy_extra_slot: false,
+            extra_slot_sales: { sales_open: false, reason: 'EXTRA_CLIENT_SLOT_SALES_CLOSED', closes_at: null, evaluated_at: '2027-01-01T00:00:00Z' },
+          },
+          pair_enabled: false, group_room_enabled: false, group_room_meeting_limit: null,
+          group_room_broadcast_enabled: false, default_technical_cap: 100,
+        },
+        counts: { active_clients: 4, prospect_clients: 0, upcoming_sessions_count: 0 },
+      } as any,
+    })
+    await fireEvent.click(screen.getByRole('button', { name: 'Сповіщення' }))
+    expect(await screen.findByText('Продаж нових додаткових місць закрито. Раніше надані місця збережено.')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('200 грн')
+  })
+
   it('uses active-client slot payload for over-limit notification copy', async () => {
     await renderWithProviders({
       initialPath: '/cabinet',

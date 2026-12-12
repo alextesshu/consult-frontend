@@ -138,8 +138,8 @@
               <li>Базові сесії</li>
               <li>Базова аналітика</li>
               <li>3 активні клієнти включено</li>
-              <li>Можна розширити ліміт до 6 клієнтів</li>
-              <li>+1 активний клієнт — 200 грн/міс</li>
+              <li v-if="salesVerifiedOpen">Можна розширити ліміт до 6 клієнтів</li>
+              <li v-if="salesVerifiedOpen">+1 активний клієнт — 200 грн/міс</li>
             </ul>
             <RouterLink class="btn" to="/signup">Почати</RouterLink>
           </article>
@@ -152,8 +152,8 @@
               <li>Оплати і підтвердження оплат</li>
               <li>Розширена аналітика</li>
               <li>20 активних клієнтів включено</li>
-              <li>Можна розширити ліміт до 26 клієнтів</li>
-              <li>+1 активний клієнт — 200 грн/міс</li>
+              <li v-if="salesVerifiedOpen">Можна розширити ліміт до 26 клієнтів</li>
+              <li v-if="salesVerifiedOpen">+1 активний клієнт — 200 грн/міс</li>
             </ul>
             <RouterLink class="btn" to="/signup">Почати</RouterLink>
           </article>
@@ -206,9 +206,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useExtraSlotSales } from '../composables/useExtraSlotSales'
 
 const router = useRouter()
 const auth = useAuthStore()
+const { salesVerifiedOpen } = useExtraSlotSales()
 const isAuthenticated = computed(() => Boolean(auth.accessToken))
 const roles = computed(() => auth.me?.user.roles ?? auth.user?.roles ?? [])
 

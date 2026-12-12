@@ -3,6 +3,7 @@ import { getQuotaIntegrityErrorMessage } from './quotaIntegrityErrors'
 import type { AxiosRequestConfig } from 'axios'
 import type { ProfessionalFocus } from '../constants/professionalFocus'
 import type { RegistrationAttributionPayload } from './registrationAttribution'
+import type { ExtraSlotSalesCapability } from './extraSlotSales'
 
 type TokenResponse = {
   access: string
@@ -279,6 +280,7 @@ export interface ActiveClientEntitlement {
   remaining?: number | null
   extra_slot_price_uah?: number | null
   can_buy_extra_slot?: boolean | null
+  extra_slot_sales?: ExtraSlotSalesCapability | null
   requires_pro?: boolean | null
   upgrade_required_plan?: 'PRO' | 'LEADER' | string | null
   is_forced_limit?: boolean | null

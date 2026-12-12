@@ -105,9 +105,10 @@
       <section v-if="activeClientEntitlement" class="slot-panel" aria-labelledby="extra-slots-title">
         <div>
           <h3 id="extra-slots-title" class="slot-panel__title">Розширення ліміту активних клієнтів</h3>
-          <p class="muted slot-panel__text">
+          <p v-if="!salesClosed" class="muted slot-panel__text">
             Start включає 3 активні клієнти, PRO — 20. Якщо потрібно більше, можна розширити ліміт: +1 активний клієнт — 200 грн/міс.
           </p>
+          <p v-else class="muted slot-panel__text" role="status">{{ EXTRA_SLOT_SALES_CLOSED_COPY }}</p>
         </div>
         <dl class="slot-panel__stats">
           <div>
@@ -127,7 +128,7 @@
             <dd>{{ formatLimit(activeClientEntitlement.remaining) }}</dd>
           </div>
         </dl>
-        <div class="slot-panel__action">
+        <div v-if="!salesClosed" class="slot-panel__action">
           <label
             v-if="availableExtraActiveClientQuantities.length"
             class="slot-panel__quantity"
@@ -159,6 +160,12 @@
             {{ extraSlotTotalAfterApprovalHelper }}
           </p>
         </div>
+        <p v-else-if="currentActiveClientLimitIncreaseRequest" class="muted">
+          Ваш попередній запит (+{{ currentActiveClientLimitIncreaseRequest.requested_extra_slots }}) збережено й очікує розгляду.
+        </p>
+        <p v-else-if="activeClientLimitIncreaseRequestState?.latest_request" class="muted">
+          Попередній запит: {{ extraSlotRequestStatus(activeClientLimitIncreaseRequestState.latest_request.status) }}.
+        </p>
       </section>
       <div v-if="featureRows.length" class="feature-list">
         <div v-for="feature in featureRows" :key="feature.code" class="feature-row">
@@ -274,6 +281,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useExtraSlotSales } from '../composables/useExtraSlotSales'
+import { EXTRA_SLOT_SALES_CLOSED, EXTRA_SLOT_SALES_CLOSED_COPY, type ExtraSlotSalesCapability } from '../lib/extraSlotSales'
 import { storeToRefs } from 'pinia'
 import { useAuthStore } from '../stores/auth'
 import {
@@ -366,6 +375,7 @@ type BillingAccessSummary = {
       remaining?: number | null
       extra_slot_price_uah?: number | null
       can_buy_extra_slot?: boolean | null
+      extra_slot_sales?: ExtraSlotSalesCapability | null
       requires_pro?: boolean | null
       upgrade_required_plan?: 'PRO' | 'LEADER' | string | null
       is_forced_limit?: boolean | null
@@ -754,6 +764,8 @@ const hasPendingActiveClientLimitIncreaseRequest = computed(() => {
   return Boolean(currentActiveClientLimitIncreaseRequest.value)
 })
 
+const { salesClosed, markSalesClosed } = useExtraSlotSales(() => activeClientEntitlement.value?.extra_slot_sales)
+
 const availableExtraActiveClientSlots = computed(() => {
   const snapshot = activeClientEntitlement.value
   if (!snapshot) return 0
@@ -777,12 +789,13 @@ const selectedExtraActiveClientQuantity = computed(() => {
 
 const activeClientLimitMaxReached = computed(() => {
   const snapshot = activeClientEntitlement.value
-  return Boolean(snapshot && !snapshot.can_buy_extra_slot)
+  return Boolean(snapshot && !salesClosed.value && !snapshot.can_buy_extra_slot)
 })
 
 const canRequestExtraActiveClient = computed(() => {
   return Boolean(
     activeClientEntitlement.value?.can_buy_extra_slot &&
+      !salesClosed.value &&
       !hasPendingActiveClientLimitIncreaseRequest.value
   )
 })
@@ -900,7 +913,13 @@ function planSecondaryPriceHint(_code: string) {
 }
 
 function planFeatureList(code: PlanCode) {
-  return [...(planByCode.get(code)?.features || [])]
+  return [...(planByCode.get(code)?.features || [])].filter((feature) =>
+    !salesClosed.value || (!feature.includes('200 грн') && !feature.startsWith('Можна розширити ліміт'))
+  )
+}
+
+function extraSlotRequestStatus(status: string) {
+  return ({ PENDING: 'очікує розгляду', EXECUTED: 'виконано', REJECTED: 'відхилено' } as Record<string, string>)[status] || 'збережено'
 }
 
 function isCurrentPlan(code: string) {
@@ -1029,7 +1048,11 @@ async function requestExtraActiveClient() {
   } catch (err: any) {
     const code = err?.response?.data?.code
     const currentRequest = err?.response?.data?.current_request as ActiveClientLimitIncreaseRequest | undefined
-    if (code === 'PENDING_ACTIVE_CLIENT_LIMIT_REQUEST_EXISTS' && currentRequest) {
+    if (code === EXTRA_SLOT_SALES_CLOSED) {
+      markSalesClosed()
+      extraSlotFeedback.value = EXTRA_SLOT_SALES_CLOSED_COPY
+      toast.info(extraSlotFeedback.value)
+    } else if (code === 'PENDING_ACTIVE_CLIENT_LIMIT_REQUEST_EXISTS' && currentRequest) {
       accessSummary.value = {
         ...(accessSummary.value || {}),
         active_client_limit_increase_request: {

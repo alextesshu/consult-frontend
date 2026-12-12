@@ -1,7 +1,8 @@
 ﻿import { fireEvent, render, screen, waitFor } from '@testing-library/vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import BillingView from './BillingView.vue'
+import { applyUiVersion } from '../lib/uiVersion'
 import {
   apiGet,
   createActiveClientLimitIncreaseRequest,
@@ -156,6 +157,7 @@ function renderView() {
 }
 
 describe('BillingView downgrade semantics', () => {
+  afterEach(() => { applyUiVersion('v1') })
   beforeEach(() => {
     mockLoadMe.mockReset()
     mockLoadMe.mockResolvedValue(undefined)
@@ -174,6 +176,75 @@ describe('BillingView downgrade semantics', () => {
     mockToast.info.mockReset()
     mockToast.warning.mockReset()
     mockToast.error.mockReset()
+  })
+
+  it.each(['v1', 'v2'] as const)('preserves granted slots and pending requests while hiding new sales in shared %s billing', async (ui) => {
+    applyUiVersion(ui)
+    window.history.replaceState({}, '', `/cabinet/billing?ui=${ui}`)
+    const summary = buildAccessSummary()
+    setCurrentPlan('START', {
+      limits: {
+        ...summary.limits,
+        active_clients: {
+          ...summary.limits.active_clients,
+          extra_slots: 2,
+          effective_limit: 5,
+          limit: 5,
+          can_buy_extra_slot: false,
+          extra_slot_sales: {
+            sales_open: false, reason: 'EXTRA_CLIENT_SLOT_SALES_CLOSED',
+            closes_at: '2026-12-31T22:00:00Z', evaluated_at: '2026-12-31T22:00:00Z',
+          },
+        },
+      },
+      active_client_limit_increase_request: {
+        has_pending_request: true,
+        current_request: { id: 11, status: 'PENDING', requested_extra_slots: 1 },
+        latest_request: { id: 11, status: 'PENDING', requested_extra_slots: 1 },
+      },
+    })
+    const { container } = renderView()
+    await screen.findByText('Продаж нових додаткових місць закрито. Раніше надані місця збережено.')
+    expect(screen.getByText('Ваш попередній запит (+1) збережено й очікує розгляду.')).toBeInTheDocument()
+    expect(container.querySelector('.slot-panel__stats')).toHaveTextContent('2 / 3')
+    expect(container.querySelector('.slot-panel__stats')).toHaveTextContent('5')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Запросити розширення ліміту' })).not.toBeInTheDocument()
+    expect(container).not.toHaveTextContent('200 грн')
+    expect(container).not.toHaveTextContent('Можна розширити ліміт')
+    expect(container).not.toHaveTextContent('Максимальний ліміт для вашого тарифу вже використано.')
+    expect(screen.getByText('990 грн')).toBeInTheDocument()
+    expect(mockedCreateActiveClientLimitIncreaseRequest).not.toHaveBeenCalled()
+  })
+
+  it('handles a cutoff 409 from a stale open page without losing existing rights', async () => {
+    setCurrentPlan('START')
+    mockedCreateActiveClientLimitIncreaseRequest.mockRejectedValue({ response: { status: 409, data: { code: 'EXTRA_CLIENT_SLOT_SALES_CLOSED' } } })
+    const { container } = renderView()
+    const button = await screen.findByRole('button', { name: 'Запросити розширення ліміту' })
+    await waitFor(() => expect(button).not.toBeDisabled())
+    await fireEvent.click(button)
+    await screen.findByText('Продаж нових додаткових місць закрито. Раніше надані місця збережено.')
+    expect(mockedCreateActiveClientLimitIncreaseRequest).toHaveBeenCalledWith({ requested_extra_slots: 1 })
+    expect(container.querySelector('.slot-panel__stats')).toBeInTheDocument()
+    expect(container).not.toHaveTextContent('200 грн')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('keeps the previous executed request visible after closure', async () => {
+    const summary = buildAccessSummary()
+    setCurrentPlan('PRO', {
+      limits: { ...summary.limits, active_clients: { ...summary.limits.active_clients,
+        can_buy_extra_slot: false,
+        extra_slot_sales: { sales_open: false, reason: 'EXTRA_CLIENT_SLOT_SALES_CLOSED', closes_at: null, evaluated_at: '2027-01-01T00:00:00Z' },
+      } },
+      active_client_limit_increase_request: {
+        has_pending_request: false, current_request: null,
+        latest_request: { id: 12, status: 'EXECUTED', requested_extra_slots: 2 },
+      },
+    })
+    renderView()
+    expect(await screen.findByText('Попередній запит: виконано.')).toBeInTheDocument()
   })
 
   it('shows explanatory downgrade copy and no broken downgrade CTA for LEADER', async () => {
