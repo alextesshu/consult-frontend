@@ -128,7 +128,8 @@
           Усі нові спеціалісти отримують 1 місяць PRO-доступу безкоштовно. Після цього можна залишитися на безкоштовному Start
           або перейти на платний рівень для щоденної роботи.
         </p>
-        <div class="tour-pricing__grid">
+        <PublishedOfferCards v-if="hasPublishedOffers" :offers="publishedOffers" />
+        <div v-else class="tour-pricing__grid">
           <article class="tour-plan-card">
             <h3>Start</h3>
             <p class="muted">Для старту приватної практики</p>
@@ -169,7 +170,7 @@
             <RouterLink class="btn btn--ghost" to="/support-and-data-requests">Подати запит</RouterLink>
           </article>
         </div>
-        <p class="tour-pricing__request">
+        <p v-if="!hasPublishedOffers" class="tour-pricing__request">
           Потрібні інші умови? <RouterLink to="/support-and-data-requests">Подайте окремий запит</RouterLink>.
         </p>
       </section>
@@ -203,10 +204,14 @@
 </template>
 
 <script setup lang="ts">
+import PublishedOfferCards from '../components/PublishedOfferCards.vue'
+import { useOfferCatalog } from '../composables/useOfferCatalog'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useExtraSlotSales } from '../composables/useExtraSlotSales'
+
+const { hasPublishedOffers, publishedOffers } = useOfferCatalog()
 
 const router = useRouter()
 const auth = useAuthStore()

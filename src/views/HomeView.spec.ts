@@ -1,3 +1,10 @@
+
+import { ref } from 'vue'
+
+import { publishedCatalog } from '../test/offerCatalogFixture'
+import type { PricingOffer } from '../lib/offerCatalog'
+const offerState = { hasPublishedOffers: ref(false), publishedOffers: ref<PricingOffer[]>([]) }
+vi.mock('../composables/useOfferCatalog', () => ({ useOfferCatalog: () => offerState }))
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -68,12 +75,28 @@ async function renderHome(options?: { authenticated?: boolean; roles?: string[] 
 }
 
 beforeEach(() => {
+  offerState.hasPublishedOffers.value = false
+  offerState.publishedOffers.value = []
   applyUiVersion('v1'); vi.clearAllMocks()
   vi.mocked(fetchExtraSlotSales).mockResolvedValue({ sales_open: true, reason: null, closes_at: null, evaluated_at: '2026-12-12T00:00:00Z' })
 })
 afterEach(() => { vi.unstubAllGlobals(); applyUiVersion('v1') })
 
 describe('HomeView', () => {
+  it.each(['v1', 'v2'] as const)('renders only published API cards in %s without a new checkout', async (ui) => {
+    applyUiVersion(ui)
+    offerState.hasPublishedOffers.value = true
+    offerState.publishedOffers.value = publishedCatalog().offers
+    const { container } = await renderHome()
+    const cards = screen.getByTestId('published-offers')
+    expect(cards).toHaveTextContent(/490\s*(?:₴|грн)/)
+    expect(cards).toHaveTextContent('За 12 місяців доступу')
+    expect(cards.querySelectorAll('a,button')).toHaveLength(0)
+    expect(container.querySelector('[aria-label="Період оплати"]')).toBeNull()
+    expect(container.querySelector('.plan-card, .pc2-home__plan')).toBeNull()
+    expect(container.querySelector('[aria-labelledby="leader-custom-title"]')).toBeNull()
+  })
+
   it.each(['v1', 'v2'] as const)('does not promise extra-slot expansion after closure in %s', async (ui) => {
     applyUiVersion(ui)
     vi.mocked(fetchExtraSlotSales).mockResolvedValue({ sales_open: false, reason: 'EXTRA_CLIENT_SLOT_SALES_CLOSED', closes_at: null, evaluated_at: '2027-01-01T00:00:00Z' })
