@@ -112,7 +112,7 @@
           </p>
         </div>
 
-        <div class="pc2-home__cycles" role="group" aria-label="Період оплати">
+        <div v-if="!hasPublishedOffers" class="pc2-home__cycles" role="group" aria-label="Період оплати">
           <button
             class="pc2-home__cycle"
             :aria-pressed="billingCycle === 'monthly'"
@@ -132,7 +132,8 @@
         </div>
 
         </div>
-        <div class="pc2-home__plans">
+        <PublishedOfferCards v-if="hasPublishedOffers" :offers="publishedOffers" />
+        <div v-else class="pc2-home__plans">
           <article v-for="plan in visiblePricingPlans" :key="plan.name" class="pc2-home__plan" :class="{ 'pc2-home__plan--pro': plan.name === 'Pro' }">
             <p v-if="plan.badge" class="pc2-home__plan-badge">{{ plan.badge }}</p>
             <h3>{{ plan.name }}</h3>
@@ -162,7 +163,7 @@
           </div>
           <RouterLink class="pc2-btn pc2-btn--secondary" to="/signup">Спробувати Pro 30 днів безкоштовно</RouterLink>
         </article>
-        <article class="pc2-home__conditions" aria-labelledby="leader-custom-title">
+        <article v-if="!hasPublishedOffers" class="pc2-home__conditions" aria-labelledby="leader-custom-title">
           <div>
             <h3 id="leader-custom-title">Потрібно більше простору для практики?</h3>
             <p>
@@ -470,7 +471,7 @@
           </p>
         </div>
 
-        <div class="pricing-toggle" role="group" aria-label="Період оплати">
+        <div v-if="!hasPublishedOffers" class="pricing-toggle" role="group" aria-label="Період оплати">
           <button
             class="pricing-toggle__btn"
             :class="{ 'is-active': billingCycle === 'monthly' }"
@@ -489,7 +490,8 @@
           </button>
         </div>
 
-        <div class="pricing__grid">
+        <PublishedOfferCards v-if="hasPublishedOffers" :offers="publishedOffers" />
+        <div v-else class="pricing__grid">
           <article v-for="plan in visiblePricingPlans" :key="plan.name" class="plan-card" :class="{ 'plan-card--pro': plan.name === 'Pro' }">
             <p v-if="plan.badge" class="plan-card__badge">{{ plan.badge }}</p>
             <h3>{{ plan.name }}</h3>
@@ -519,7 +521,7 @@
           </div>
           <RouterLink class="btn btn--ghost" to="/signup">Спробувати Pro 30 днів безкоштовно</RouterLink>
         </article>
-        <article class="pricing-custom" aria-labelledby="leader-custom-title">
+        <article v-if="!hasPublishedOffers" class="pricing-custom" aria-labelledby="leader-custom-title">
           <div>
             <h3 id="leader-custom-title">Потрібно більше простору для практики?</h3>
             <p>
@@ -554,6 +556,8 @@
 </template>
 
 <script setup lang="ts">
+import PublishedOfferCards from '../components/PublishedOfferCards.vue'
+import { useOfferCatalog } from '../composables/useOfferCatalog'
 import { useExtraSlotSales } from '../composables/useExtraSlotSales'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -579,6 +583,8 @@ type IconKey =
   | 'analytics'
   | 'security'
   | 'support'
+
+const { hasPublishedOffers, publishedOffers } = useOfferCatalog()
 
 const router = useRouter()
 const auth = useAuthStore()

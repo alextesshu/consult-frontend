@@ -1,3 +1,8 @@
+
+import { publishedCatalog } from '../test/offerCatalogFixture'
+import type { PricingOffer } from '../lib/offerCatalog'
+const offerState = { hasPublishedOffers: ref(false), publishedOffers: ref<PricingOffer[]>([]) }
+vi.mock('../composables/useOfferCatalog', () => ({ useOfferCatalog: () => offerState }))
 ﻿import { fireEvent, render, screen, waitFor } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
@@ -157,8 +162,28 @@ function renderView() {
 }
 
 describe('BillingView downgrade semantics', () => {
+  it.each(['v1', 'v2'] as const)('keeps account entitlements separate from published offers in %s', async (ui) => {
+    applyUiVersion(ui)
+    setCurrentPlan('START')
+    offerState.hasPublishedOffers.value = true
+    offerState.publishedOffers.value = publishedCatalog().offers
+    const { container } = renderView()
+    const cards = await screen.findByTestId('published-offers')
+    expect(cards).toHaveTextContent(/490\s*(?:₴|грн)/)
+    expect(cards.querySelectorAll('a,button')).toHaveLength(0)
+    expect(container.querySelector('.plan-grid')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Оновити стан плану' })).toBeInTheDocument())
+    expect(mockedCreateBillingAccessRequest).not.toHaveBeenCalled()
+    expect(mockedCreateActiveClientLimitIncreaseRequest).not.toHaveBeenCalled()
+    expect(mockMe.value.effective_entitlements.active_client_limit).toBe(3)
+    await fireEvent.click(screen.getByRole('button', { name: 'Подати заявку на Pro' }))
+    expect(mockedCreateBillingAccessRequest).toHaveBeenCalledWith({ requested_plan: 'PRO', note: 'upgrade_from:START' })
+  })
+
   afterEach(() => { applyUiVersion('v1') })
   beforeEach(() => {
+  offerState.hasPublishedOffers.value = false
+  offerState.publishedOffers.value = []
     mockLoadMe.mockReset()
     mockLoadMe.mockResolvedValue(undefined)
 

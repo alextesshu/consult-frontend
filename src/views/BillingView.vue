@@ -175,6 +175,9 @@
           </strong>
         </div>
       </div>
+      <p v-if="hasPublishedOffers" class="muted">
+        Дії оформлення нижче стосуються чинних умов доступу. Нові пропозиції наведені окремо для ознайомлення.
+      </p>
       <div class="request-row">
         <button
           v-if="hasCanonicalRenewalAction"
@@ -208,7 +211,8 @@
       У кожному плані — публічний профіль, яким можна ділитися, гнучкий функціонал запитів, сесій і
       робота без комісії за сесії.
     </p>
-    <section class="plan-grid">
+    <PublishedOfferCards v-if="hasPublishedOffers" :offers="publishedOffers" :heading-level="2" />
+    <section v-else class="plan-grid">
       <article
         v-for="plan in plans"
         :key="plan.code"
@@ -280,6 +284,8 @@
 </template>
 
 <script setup lang="ts">
+import PublishedOfferCards from '../components/PublishedOfferCards.vue'
+import { useOfferCatalog } from '../composables/useOfferCatalog'
 import { computed, onMounted, ref } from 'vue'
 import { useExtraSlotSales } from '../composables/useExtraSlotSales'
 import { EXTRA_SLOT_SALES_CLOSED, EXTRA_SLOT_SALES_CLOSED_COPY, type ExtraSlotSalesCapability } from '../lib/extraSlotSales'
@@ -391,6 +397,8 @@ type BillingAccessSummary = {
   guest_sessions_used_in_period?: number | null
   guest_sessions_limit_per_period?: number | null
 }
+const { hasPublishedOffers, publishedOffers } = useOfferCatalog()
+
 const planOrder: PlanCode[] = ['START', 'PRO', 'LEADER']
 
 const plans = [

@@ -1,3 +1,10 @@
+
+import { ref } from 'vue'
+
+import { publishedCatalog } from '../test/offerCatalogFixture'
+import type { PricingOffer } from '../lib/offerCatalog'
+const offerState = { hasPublishedOffers: ref(false), publishedOffers: ref<PricingOffer[]>([]) }
+vi.mock('../composables/useOfferCatalog', () => ({ useOfferCatalog: () => offerState }))
 import { render, screen, waitFor } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -9,11 +16,22 @@ vi.mock('../stores/auth', () => ({ useAuthStore: () => ({ accessToken: null, me:
 const getPolicy = vi.mocked(apiGet)
 
 beforeEach(() => {
+  offerState.hasPublishedOffers.value = false
+  offerState.publishedOffers.value = []
   vi.resetAllMocks()
   vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
 })
 
 describe('Tour extra-slot advertising', () => {
+  it('replaces legacy marketing cards only when the server publishes offers', async () => {
+    offerState.hasPublishedOffers.value = true
+    offerState.publishedOffers.value = publishedCatalog().offers
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
+    const { container } = render(TourView, { global: { plugins: [router] } })
+    expect(screen.getByTestId('published-offers')).toHaveTextContent(/490\s*(?:₴|грн)/)
+    expect(container.querySelector('.tour-pricing__grid')).toBeNull()
+  })
+
   it.each([true, false])('shows price and expansion offers only when backend sales_open=%s', async (salesOpen) => {
     getPolicy.mockResolvedValue({ sales_open: salesOpen, reason: salesOpen ? null : 'EXTRA_CLIENT_SLOT_SALES_CLOSED', closes_at: null, evaluated_at: '2026-12-12T00:00:00Z' })
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
