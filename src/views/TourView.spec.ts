@@ -5,7 +5,7 @@ import { publishedCatalog } from '../test/offerCatalogFixture'
 import type { PricingOffer } from '../lib/offerCatalog'
 const offerState = { hasPublishedOffers: ref(false), publishedOffers: ref<PricingOffer[]>([]) }
 vi.mock('../composables/useOfferCatalog', () => ({ useOfferCatalog: () => offerState }))
-import { render, screen, waitFor } from '@testing-library/vue'
+import { fireEvent, render, screen, waitFor } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import TourView from './TourView.vue'
@@ -29,6 +29,11 @@ describe('Tour extra-slot advertising', () => {
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
     const { container } = render(TourView, { global: { plugins: [router] } })
     expect(screen.getByTestId('published-offers')).toHaveTextContent(/490\s*(?:₴|грн)/)
+    expect(container.querySelectorAll('.offer-card')).toHaveLength(2)
+    await fireEvent.click(screen.getByRole('button', { name: 'Рік' }))
+    expect(screen.getByTestId('published-offers')).toHaveTextContent(/Економія 980/)
+    expect(screen.getByTestId('published-offers')).toHaveTextContent(/Економія 950/)
+    expect(screen.getByTestId('published-offers')).not.toHaveTextContent('Leader')
     expect(container.querySelector('.tour-pricing__grid')).toBeNull()
   })
 

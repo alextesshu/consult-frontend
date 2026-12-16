@@ -11,6 +11,17 @@ are synthetic design data, not an offer to pay. There are no purchase controls
 or catalog overrides. Home, Billing and Tour continue to use the real API and
 their existing inactive/error fallback.
 
+The shared composition contains START and one PRO card with a month/year
+selector, plus a separate published New Year promo banner. Leader is excluded
+from new sales presentation; existing account access is unchanged. Prices,
+client limits, calendar durations, savings, dates and availability come from
+the supplied offer rows. Backend availability wins over browser time.
+
+The preview alone supplies a clearly labeled test-terms slot: no automatic
+renewal and once per specialist. These owner-approved preview terms are not
+API fields and are never supplied by Home/Billing/Tour. They must not be used
+as a runtime checkout contract without a separate approved backend contract.
+
 ## Build boundary
 
 Both conditions are required at **build time**:

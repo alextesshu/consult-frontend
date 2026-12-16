@@ -6,7 +6,13 @@
       <p>Синтетичні дані для оцінки дизайну. Ціни, строки та статуси тут не є пропозицією до оплати.</p>
       <p>Продаж нових тарифів не активований. Оформлення та оплата на цій сторінці недоступні.</p>
     </header>
-    <PublishedOfferCards :offers="offers" :heading-level="2" />
+    <PublishedOfferCards :offers="offers" :heading-level="2">
+      <template #promo-terms>
+        <strong>Тестові умови промо:</strong>
+        <span>Без автоматичного продовження.</span>
+        <span>Один раз на спеціаліста.</span>
+      </template>
+    </PublishedOfferCards>
   </section>
 </template>
 

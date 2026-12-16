@@ -162,6 +162,18 @@ function renderView() {
 }
 
 describe('BillingView downgrade semantics', () => {
+  it('preserves existing Leader access while excluding Leader from published sales cards', async () => {
+    setCurrentPlan('LEADER')
+    offerState.hasPublishedOffers.value = true
+    offerState.publishedOffers.value = publishedCatalog().offers
+    renderView()
+    await waitFor(() => expect(screen.getByText('Ваш доступ зараз: Leader')).toBeInTheDocument())
+    expect(screen.getByTestId('published-offers')).not.toHaveTextContent('Leader')
+    expect(mockMe.value.effective_entitlements.plan).toBe('LEADER')
+    expect(mockMe.value.effective_entitlements.active_client_limit).toBe(60)
+    expect(mockedCreateBillingAccessRequest).not.toHaveBeenCalled()
+    expect(mockedCreateActiveClientLimitIncreaseRequest).not.toHaveBeenCalled()
+  })
   it.each(['v1', 'v2'] as const)('keeps account entitlements separate from published offers in %s', async (ui) => {
     applyUiVersion(ui)
     setCurrentPlan('START')
@@ -170,7 +182,8 @@ describe('BillingView downgrade semantics', () => {
     const { container } = renderView()
     const cards = await screen.findByTestId('published-offers')
     expect(cards).toHaveTextContent(/490\s*(?:₴|грн)/)
-    expect(cards.querySelectorAll('a,button')).toHaveLength(0)
+    expect(cards.querySelectorAll('a,form')).toHaveLength(0)
+    expect(cards.querySelectorAll('button')).toHaveLength(2)
     expect(container.querySelector('.plan-grid')).toBeNull()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Оновити стан плану' })).toBeInTheDocument())
     expect(mockedCreateBillingAccessRequest).not.toHaveBeenCalled()
