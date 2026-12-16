@@ -69,6 +69,12 @@ import {
 } from '../lib/entitlementReconcile'
 
 const routes = [
+  ...(typeof __STAGING_PRICING_PREVIEW__ !== 'undefined' && __STAGING_PRICING_PREVIEW__ ? [{
+    path: '/pricing-preview',
+    name: 'pricing-preview',
+    component: () => import('../views/PricingPreviewView.vue'),
+    meta: { requiresAuth: true, requiresRole: 'ADMIN' },
+  }] : []),
   { path: '/', name: 'home', component: HomeView, meta: { publicSurface: 'neutral' } },
   { path: '/for-clients', name: 'for-clients', component: ForClientsView, meta: { publicSurface: 'neutral' } },
   { path: '/tour', name: 'tour', redirect: { path: '/', hash: '#how-it-works' } },

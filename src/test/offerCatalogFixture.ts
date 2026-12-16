@@ -1,6 +1,6 @@
 import type { OfferCatalog, PricingOffer } from '../lib/offerCatalog'
 
-// Synthetic approved terms only. Runtime code never imports this fixture.
+// Synthetic terms only. Also reused by the build-isolated staging preview.
 export function publishedCatalog(): OfferCatalog {
   const base: PricingOffer = {
     offer_id: 'start', version: 1, plan: 'START', currency: 'UAH', amount_minor: 0,
