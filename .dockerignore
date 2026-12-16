@@ -10,4 +10,7 @@ dist/
 # Test files are not needed in the production image
 src/**/*.spec.ts
 src/**/*.test.ts
-src/test/
+src/test/*
+# Build-only synthetic input for the staging preview; pruned from production JS.
+!src/test/offerCatalogFixture.ts
+build/*.spec.ts
