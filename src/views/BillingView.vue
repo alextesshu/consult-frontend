@@ -211,7 +211,7 @@
       У кожному плані — публічний профіль, яким можна ділитися, гнучкий функціонал запитів, сесій і
       робота без комісії за сесії.
     </p>
-    <PublishedOfferCards v-if="hasPublishedOffers" :offers="publishedOffers" :heading-level="2" />
+    <PublishedOfferCards v-if="hasPublishedOffers" :offers="publishedOffers" :heading-level="2" allow-checkout />
     <section v-else class="plan-grid">
       <article
         v-for="plan in plans"
