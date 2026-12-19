@@ -41,6 +41,7 @@
           <li>Розширена аналітика практики</li>
           <li>Email-нагадування про сесії</li>
         </ul>
+        <OfferCheckoutButton v-if="allowCheckout" :offer="pro" />
         <p v-if="!pro.available" class="offer-card__unavailable" role="status">Пропозиція наразі недоступна</p>
       </article>
     </div>
@@ -55,6 +56,7 @@
         <p class="offer-promo__price">{{ formatOfferAmount(promo.amount_minor!, promo.currency) }}</p>
         <p v-if="promoSaving !== null" class="offer-promo__saving">Економія {{ formatOfferAmount(promoSaving, promo.currency) }} порівняно з {{ promo.access_duration?.count }} місячними оплатами.</p>
       </div>
+      <OfferCheckoutButton v-if="allowCheckout" :offer="promo" />
       <div v-if="$slots['promo-terms']" class="offer-promo__terms"><slot name="promo-terms" /></div>
     </aside>
     <p v-if="!start && !pro && !promo">Нові пропозиції наразі недоступні.</p>
@@ -63,10 +65,11 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import OfferCheckoutButton from './OfferCheckoutButton.vue'
 import { formatOfferAmount, type PricingOffer } from '../lib/offerCatalog'
 import { activeClientLimit, calendarDuration, salesDateRange, savingAgainstMonthly, selectPricingOffer } from '../lib/pricingPresentation'
 
-const props = withDefaults(defineProps<{ offers: readonly PricingOffer[]; headingLevel?: 2 | 3 }>(), { headingLevel: 3 })
+const props = withDefaults(defineProps<{ offers: readonly PricingOffer[]; headingLevel?: 2 | 3; allowCheckout?: boolean }>(), { headingLevel: 3, allowCheckout: false })
 const period = ref<'monthly' | 'yearly'>('monthly')
 const start = computed(() => selectPricingOffer(props.offers, 'start'))
 const monthly = computed(() => selectPricingOffer(props.offers, 'monthly'))
