@@ -5,14 +5,16 @@
     class="pc2-cal-event"
     :class="classes"
     :aria-label="description"
-    :title="density ? description : undefined"
+    :title="gridLabel ? description : undefined"
     :data-kind="item.kind"
     :data-calendar-key="item.key"
   >
-    <span class="pc2-cal-event__line"><span class="pc2-cal-event__time">{{ density ? shortTime : timeRange }}</span> <span v-if="density" class="pc2-cal-event__compact-status">{{ compactStatus }}</span><span v-else class="pc2-cal-event__title">{{ title }}</span></span>
-    <span v-if="density === 'short' && !muted" class="pc2-cal-event__title">{{ title }}</span>
-    <span v-if="!compact && !density && !muted" class="pc2-cal-event__status">{{ item.statusLabel }}</span>
-    <span v-if="shownMarker && !density" class="pc2-cal-event__marker">{{ shownMarker }}</span>
+    <CalendarSessionLabel v-if="gridLabel" :start-time="shortTime" :time-range="timeRange" :name="title" :status="muted ? undefined : item.statusLabel" />
+    <template v-else>
+      <span class="pc2-cal-event__line"><span class="pc2-cal-event__time">{{ timeRange }}</span> <span class="pc2-cal-event__title">{{ title }}</span></span>
+      <span v-if="!compact && !muted" class="pc2-cal-event__status">{{ item.statusLabel }}</span>
+      <span v-if="shownMarker" class="pc2-cal-event__marker">{{ shownMarker }}</span>
+    </template>
   </RouterLink>
   <button
     v-else
@@ -20,22 +22,25 @@
     class="pc2-cal-event"
     :class="classes"
     :aria-label="description"
-    :title="density ? description : undefined"
+    :title="gridLabel ? description : undefined"
     aria-haspopup="dialog"
     :data-kind="item.kind"
     :data-calendar-key="item.key"
     @click="$emit('open', item)"
   >
-    <span class="pc2-cal-event__line"><span class="pc2-cal-event__time">{{ density ? shortTime : timeRange }}</span> <span v-if="density" class="pc2-cal-event__compact-status">{{ compactStatus }}</span><span v-else class="pc2-cal-event__title">{{ title }}</span></span>
-    <span v-if="density === 'short'" class="pc2-cal-event__title">{{ title }}</span>
-    <span v-if="!compact && !density" class="pc2-cal-event__status">{{ item.statusLabel }}</span>
-    <span v-if="shownMarker && !density" class="pc2-cal-event__marker">{{ shownMarker }}</span>
+    <CalendarSessionLabel v-if="gridLabel" :start-time="shortTime" :time-range="timeRange" :name="title" :status="muted ? undefined : item.statusLabel" />
+    <template v-else>
+      <span class="pc2-cal-event__line"><span class="pc2-cal-event__time">{{ timeRange }}</span> <span class="pc2-cal-event__title">{{ title }}</span></span>
+      <span v-if="!compact && !muted" class="pc2-cal-event__status">{{ item.statusLabel }}</span>
+      <span v-if="shownMarker" class="pc2-cal-event__marker">{{ shownMarker }}</span>
+    </template>
   </button>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import CalendarSessionLabel from '../CalendarSessionLabel.vue'
 import { CALENDAR_CONFLICT_LABELS, type CalendarItem } from '../../lib/calendarItems'
 import { dayKeyOf, dayLabels, formatTime } from '../../lib/calendarTime'
 
@@ -45,6 +50,8 @@ const props = defineProps<{
   compact?: boolean
   /** Allocated grid height, not session duration: never enlarge a time block to fit text. */
   density?: 'micro' | 'short'
+  /** A fixed-height time-grid box; agenda/weekend labels keep intrinsic height. */
+  timeGrid?: boolean
   /** «Доступність»: sessions are shown only as «Зайнято», without names (§3). */
   muted?: boolean
   /** Prefix the weekday (collapsed weekend column). */
@@ -60,11 +67,7 @@ const timeRange = computed(() => {
 const title = computed(() => (props.muted ? 'Зайнято' : props.item.title))
 const shownMarker = computed(() => (props.muted ? null : props.item.marker))
 const shortTime = computed(() => props.item.allDay ? 'Увесь день' : formatTime(props.item.start, props.timeZone))
-const compactStatus = computed(() => props.muted ? 'Зайнято' : ({
-  SCHEDULED: 'Очікує',
-  CONFIRMED: 'Підтв.',
-  CANCELLED: 'Скасовано',
-} as Record<string, string>)[props.item.status] || props.item.statusLabel)
+const gridLabel = computed(() => props.timeGrid || Boolean(props.density))
 
 const KIND_LABELS: Record<CalendarItem['kind'], string> = {
   session: 'Сесія',
@@ -78,6 +81,7 @@ const classes = computed(() => [
   `pc2-cal-event--${props.item.kind}`,
   props.item.kind === 'session' ? `pc2-cal-event--status-${props.item.status.toLowerCase()}` : '',
   props.density ? `pc2-cal-event--density-${props.density}` : '',
+  gridLabel.value ? 'pc2-cal-event--time-grid' : '',
   {
     'is-guest': props.item.guest,
     'is-past': props.item.layer === 'past',

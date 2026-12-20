@@ -26,14 +26,16 @@ async function fullDay(items: CalendarItem[], days: DayKey[] = ['2026-11-09']) {
   return result.container
 }
 describe('CalendarTimeGrid short-event geometry', () => {
-  it.each(['SCHEDULED', 'CONFIRMED', 'CANCELLED'].flatMap(status => [15, 30, 45, 60].map(minutes => ({ status, minutes }))))('keeps $status $minutes-minute events in their exact time interval', async ({ status, minutes }) => {
+  it.each(['SCHEDULED', 'CONFIRMED', 'CANCELLED', 'COMPLETED'].flatMap(status => [15, 30, 45, 50, 60].map(minutes => ({ status, minutes }))))('keeps $status $minutes-minute events in their exact time interval', async ({ status, minutes }) => {
     const container = await fullDay([session(1, '2026-11-09T16:00Z', minutes, status)])
     const slot = container.querySelector<HTMLElement>('.pc2-cal-grid__slot')!
     expect(parseFloat(slot.style.top)).toBe(16 * 52)
     expect(parseFloat(slot.style.height)).toBeCloseTo(minutes * 52 / 60)
     expect(slot.querySelector('a')).toHaveAttribute('href', '/cabinet/sessions/1')
     expect(slot.querySelector('a')).toHaveAccessibleName(/Довге синтетичне ім’я клієнта/)
-    const density = minutes <= 30 ? 'micro' : minutes === 45 ? 'short' : undefined
+    expect(slot.querySelector('.calendar-session-label__name')).toHaveTextContent('Довге синтетичне ім’я клієнта')
+    expect(slot.querySelector('a')).toHaveClass('pc2-cal-event--time-grid')
+    const density = minutes <= 30 ? 'micro' : minutes < 60 ? 'short' : undefined
     if (density) expect(slot.querySelector('a')).toHaveClass(`pc2-cal-event--density-${density}`)
     else expect(slot.querySelector('a')!.className).not.toContain('--density-')
   })

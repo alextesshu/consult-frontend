@@ -2936,6 +2936,71 @@ describe('SlotsView', () => {
     expect(screen.queryByText('На цьому тижні ще немає вікон для запису.')).not.toBeInTheDocument()
   })
 
+  it.each(['SCHEDULED', 'CONFIRMED'].flatMap(status => [15, 30, 45, 50, 60].map(minutes => ({ status, minutes }))))('keeps the client name and exact $minutes-minute $status legacy box', async ({ status, minutes }) => {
+    openCalendarRoute()
+    const start = Date.parse('2026-03-12T12:00:00Z')
+    const name = 'Олександра-Марія Константинопольська'
+    mockScheduleApi([], [scheduleSession({
+      id: 92, status, client_display_name: name,
+      slot_start_at: new Date(start).toISOString(),
+      slot_end_at: new Date(start + minutes * 60000).toISOString(),
+    })])
+    const { container } = renderView()
+    await flushAsyncUpdates()
+    const event = container.querySelector<HTMLElement>('.week-calendar .calendar-session')!
+    expect(parseFloat(event.style.height)).toBeCloseTo(minutes * 50 / 60)
+    expect(event.querySelector('.calendar-session-label__name')).toHaveTextContent(name)
+    expect(event.querySelector('.calendar-session-label__start')).toHaveTextContent('14:00')
+    expect(event).toHaveAccessibleName(new RegExp(name))
+    await fireEvent.click(event)
+    expect(within(container.querySelector('.slot-detail-panel')!).getByRole('link', { name: 'Відкрити сесію' })).toHaveAttribute('href', '/cabinet/sessions/92')
+  })
+
+  it('does not enlarge adjacent legacy quarter-hour sessions into each other', async () => {
+    openCalendarRoute()
+    const start = Date.parse('2026-03-12T12:00:00Z')
+    mockScheduleApi([], [0, 1, 2].map(index => scheduleSession({
+      id: 92 + index,
+      slot_start_at: new Date(start + index * 15 * 60000).toISOString(),
+      slot_end_at: new Date(start + (index + 1) * 15 * 60000).toISOString(),
+    })))
+    const { container } = renderView()
+    await flushAsyncUpdates()
+    const events = [...container.querySelectorAll<HTMLElement>('.week-calendar .calendar-session')]
+    expect(events).toHaveLength(3)
+    for (let index = 0; index < events.length - 1; index++) {
+      expect(parseFloat(events[index]!.style.top) + parseFloat(events[index]!.style.height)).toBeLessThanOrEqual(parseFloat(events[index + 1]!.style.top))
+    }
+  })
+
+  it('does not narrow unrelated legacy sessions because another time interval overlaps', async () => {
+    openCalendarRoute()
+    mockScheduleApi([], [
+      scheduleSession({ id: 1, slot_start_at: '2026-03-12T11:00:00Z', slot_end_at: '2026-03-12T12:00:00Z' }),
+      scheduleSession({ id: 2, slot_start_at: '2026-03-12T11:30:00Z', slot_end_at: '2026-03-12T12:30:00Z' }),
+      scheduleSession({ id: 3, slot_start_at: '2026-03-12T13:00:00Z', slot_end_at: '2026-03-12T13:15:00Z' }),
+    ])
+    const { container } = renderView()
+    await flushAsyncUpdates()
+    const events = [...container.querySelectorAll<HTMLElement>('.week-calendar .calendar-session')]
+    expect(events[0]!.style.width).toBe('calc(50% - 6px)')
+    expect(events[1]!.style.width).toBe('calc(50% - 6px)')
+    expect(events[2]!.style.width).toBe('calc(100% - 6px)')
+  })
+
+  it('keeps a shared lane width across transitively overlapping legacy sessions', async () => {
+    openCalendarRoute()
+    mockScheduleApi([], [['09:00', '10:00'], ['09:30', '11:00'], ['10:00', '12:00'], ['10:30', '10:45']].map(([from, to], index) => scheduleSession({
+      id: 200 + index, slot_start_at: `2026-03-12T${from}:00Z`, slot_end_at: `2026-03-12T${to}:00Z`,
+    })))
+    const { container } = renderView()
+    await flushAsyncUpdates()
+    const events = [...container.querySelectorAll<HTMLElement>('.week-calendar .calendar-session')]
+    expect(events).toHaveLength(4)
+    expect(new Set(events.map(event => event.style.width)).size).toBe(1)
+    expect(Number(events[0]!.style.width.match(/[\d.]+(?=%)/)?.[0])).toBeCloseTo(100 / 3, 3)
+  })
+
   it('opens no-slot session details with client name and session link', async () => {
     openCalendarRoute()
     mockScheduleApi([], [
@@ -3017,7 +3082,8 @@ describe('SlotsView', () => {
     const sessionBlock = container.querySelector('.week-calendar .calendar-session') as HTMLButtonElement | null
     expect(sessionBlock).toBeInstanceOf(HTMLButtonElement)
     expect(sessionBlock).not.toHaveClass('schedule-event--archived')
-    expect(within(sessionBlock as HTMLElement).getByText('Сесія')).toBeInTheDocument()
+    expect(sessionBlock).toHaveAccessibleName(/Сесія/)
+    expect(within(sessionBlock as HTMLElement).getByText('Саша Мальована')).toBeInTheDocument()
   })
 
   it('does not render cancelled no-slot session as an active calendar block', async () => {

@@ -59,7 +59,7 @@
               :class="{ 'is-overlay': event.overlay, 'is-tight': event.density }"
               :style="event.style"
             >
-              <CalendarEventChip :item="event.item" :time-zone="timeZone" :muted="mode === 'availability' && event.item.kind === 'session'" :density="event.density" compact @open="$emit('open', $event)" />
+              <CalendarEventChip :item="event.item" :time-zone="timeZone" :muted="mode === 'availability' && event.item.kind === 'session'" :density="event.density" time-grid compact @open="$emit('open', $event)" />
             </li>
           </ul>
           <span v-if="day.nowTop !== null" class="pc2-cal-grid__now" :style="{ top: `${day.nowTop}px` }" aria-hidden="true"></span>

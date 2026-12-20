@@ -1,0 +1,115 @@
+{
+  "viewport": 1280,
+  "mode": "legacy",
+  "cards": [
+    {
+      "label": "Завершено · Марія Григоренко-Ковальчук · 15:00–15:50",
+      "height": 41.66250228881836,
+      "nameFits": false,
+      "timeFits": true,
+      "nameHeight": 12,
+      "nameWidth": 102.57500457763672,
+      "nameClamped": false,
+      "nameColor": "color(srgb 0.187451 0.38149 0.386353)",
+      "background": "rgb(242, 244, 246)",
+      "opacity": "1"
+    },
+    {
+      "label": "Завершено · Синтетичний клієнт Onboarding · 21:40–21:55",
+      "height": 24,
+      "nameFits": false,
+      "timeFits": false,
+      "nameHeight": 12,
+      "nameWidth": 102.57500457763672,
+      "nameClamped": false,
+      "nameColor": "color(srgb 0.187451 0.38149 0.386353)",
+      "background": "rgb(242, 244, 246)",
+      "opacity": "1"
+    },
+    {
+      "label": "Сесія · Олександра-Марія Константинопольська · 11:00–11:15",
+      "height": 24,
+      "nameFits": false,
+      "timeFits": false,
+      "nameHeight": 12,
+      "nameWidth": 42.47500228881836,
+      "nameClamped": false,
+      "nameColor": "color(srgb 0.187451 0.38149 0.386353)",
+      "background": "rgb(231, 242, 241)",
+      "opacity": "1"
+    },
+    {
+      "label": "Сесія · Олександра-Марія Константинопольська · 11:15–11:30",
+      "height": 24,
+      "nameFits": false,
+      "timeFits": false,
+      "nameHeight": 12,
+      "nameWidth": 42.47500228881836,
+      "nameClamped": false,
+      "nameColor": "color(srgb 0.187451 0.38149 0.386353)",
+      "background": "rgb(231, 242, 241)",
+      "opacity": "1"
+    },
+    {
+      "label": "Сесія · Олександра-Марія Константинопольська · 13:00–13:30",
+      "height": 25,
+      "nameFits": false,
+      "timeFits": false,
+      "nameHeight": 12,
+      "nameWidth": 42.47500228881836,
+      "nameClamped": false,
+      "nameColor": "color(srgb 0.187451 0.38149 0.386353)",
+      "background": "rgb(231, 242, 241)",
+      "opacity": "1"
+    },
+    {
+      "label": "Сесія · Олександра-Марія Константинопольська · 15:00–15:45",
+      "height": 37.5,
+      "nameFits": false,
+      "timeFits": true,
+      "nameHeight": 12,
+      "nameWidth": 42.47500228881836,
+      "nameClamped": false,
+      "nameColor": "color(srgb 0.187451 0.38149 0.386353)",
+      "background": "rgb(231, 242, 241)",
+      "opacity": "1"
+    },
+    {
+      "label": "Сесія · Олександра-Марія Константинопольська · 17:00–17:50",
+      "height": 41.66250228881836,
+      "nameFits": false,
+      "timeFits": true,
+      "nameHeight": 12,
+      "nameWidth": 42.47500228881836,
+      "nameClamped": false,
+      "nameColor": "color(srgb 0.187451 0.38149 0.386353)",
+      "background": "rgb(231, 242, 241)",
+      "opacity": "1"
+    },
+    {
+      "label": "Сесія · Олександра-Марія Константинопольська · 17:15–18:05",
+      "height": 41.66250228881836,
+      "nameFits": false,
+      "timeFits": true,
+      "nameHeight": 12,
+      "nameWidth": 42.47500228881836,
+      "nameClamped": false,
+      "nameColor": "color(srgb 0.187451 0.38149 0.386353)",
+      "background": "rgb(231, 242, 241)",
+      "opacity": "1"
+    },
+    {
+      "label": "Сесія · Олександра-Марія Константинопольська · 19:00–20:00",
+      "height": 50,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 12,
+      "nameWidth": 42.47500228881836,
+      "nameClamped": false,
+      "nameColor": "color(srgb 0.187451 0.38149 0.386353)",
+      "background": "rgb(231, 242, 241)",
+      "opacity": "1"
+    }
+  ],
+  "status": "FAIL"
+}

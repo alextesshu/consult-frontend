@@ -424,9 +424,12 @@
                 :title="sessionBlockLabel(layout.session)"
                 @click.stop="selectSession(layout.session)"
               >
-                <span class="calendar-session__kind">{{ scheduleEventCardLabel(layout.session) }}</span>
-                <span class="calendar-slot__time">{{ formatSessionTimeRange(layout.session) }}</span>
-                <span v-if="shouldShowScheduleEventClient(layout.session)" class="calendar-session__client">{{ sessionClientLabel(layout.session) }}</span>
+                <CalendarSessionLabel
+                  :start-time="formatSessionTimeRange(layout.session).split('–')[0] || ''"
+                  :time-range="formatSessionTimeRange(layout.session)"
+                  :name="shouldShowScheduleEventClient(layout.session) ? sessionClientLabel(layout.session) : scheduleEventCardLabel(layout.session)"
+                  :status="scheduleEventLifecycleLabel(layout.session)"
+                />
               </button>
             </div>
           </div>
@@ -1656,6 +1659,7 @@ import { isUiV2 } from '../lib/uiVersion'
 import ScheduleHeroV2 from '../components/schedule/ScheduleHeroV2.vue'
 import ScheduleSlotsV2 from '../components/schedule/ScheduleSlotsV2.vue'
 import ScheduleSlotDialogV2 from '../components/schedule/ScheduleSlotDialogV2.vue'
+import CalendarSessionLabel from '../components/CalendarSessionLabel.vue'
 
 type Slot = {
   id: number
@@ -3228,7 +3232,7 @@ function positionedCalendarSessionsForDay(dateKey: string): CalendarSessionLayou
       return {
         session: layout.session,
         top: (layout.startMinutes - rangeStartMinutes) * pxPerMinute,
-        height: Math.max(MIN_CALENDAR_SLOT_HEIGHT, layout.clippedDurationMinutes * pxPerMinute),
+        height: layout.clippedDurationMinutes * pxPerMinute,
         lane,
         laneCount: 1,
         durationMinutes: layout.durationMinutes,
@@ -3237,8 +3241,19 @@ function positionedCalendarSessionsForDay(dateKey: string): CalendarSessionLayou
       }
     })
 
-  const laneCount = Math.max(1, ...layouts.map((layout) => layout.lane + 1))
-  return layouts.map((layout) => ({ ...layout, laneCount }))
+  // Every transitively overlapping group shares one lane width. A busy group
+  // must not shrink unrelated appointments elsewhere in the same day.
+  const groups: CalendarSessionLayout[][] = []
+  let groupEnd = -1
+  for (const layout of layouts) {
+    if (layout.topMinutes >= groupEnd) groups.push([])
+    groups[groups.length - 1]!.push(layout)
+    groupEnd = Math.max(groupEnd, layout.topMinutes + layout.clippedDurationMinutes)
+  }
+  return groups.flatMap(group => {
+    const laneCount = Math.max(1, ...group.map(layout => layout.lane + 1))
+    return group.map(layout => ({ ...layout, laneCount }))
+  })
 }
 
 function calendarSlotStyle(layout: CalendarSlotLayout | CalendarSessionLayout) {
@@ -5363,22 +5378,11 @@ onBeforeUnmount(() => {
   border-color: rgba(31, 92, 87, 0.24);
 }
 
-.calendar-session__kind,
-.calendar-session__client {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 10px;
-  line-height: 1.2;
-}
-
-.calendar-session__kind {
-  font-weight: 800;
-}
-
-.calendar-session__client {
-  color: color-mix(in srgb, #1f5c57 76%, var(--pc-text-muted));
+.calendar-slot.schedule-event {
+  container: calendar-session / size;
+  min-height: 0;
+  min-width: 0;
+  padding: 0 3px;
 }
 
 .calendar-empty {
@@ -5484,19 +5488,21 @@ onBeforeUnmount(() => {
 
 .mobile-slot--event {
   align-items: flex-start;
+  flex-wrap: wrap;
 }
 
 .mobile-slot__time {
+  flex: none;
   font-weight: 800;
   white-space: nowrap;
 }
 
 .mobile-slot__meta {
+  flex: 1 1 160px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
 .mobile-event-detail {
