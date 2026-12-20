@@ -1,0 +1,115 @@
+{
+  "viewport": 1280,
+  "mode": "3a",
+  "cards": [
+    {
+      "label": "15:00–15:50, Сесія, Марія Григоренко-Ковальчук, Завершено",
+      "height": 43.32500076293945,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 12,
+      "nameWidth": 156.22500610351562,
+      "nameClamped": true,
+      "nameColor": "rgb(63, 75, 94)",
+      "background": "rgb(246, 241, 234)",
+      "opacity": "1"
+    },
+    {
+      "label": "21:40–21:55, Сесія, Синтетичний клієнт Onboarding, Завершено, без реєстрації",
+      "height": 13,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 10,
+      "nameWidth": 127.5,
+      "nameClamped": true,
+      "nameColor": "rgb(63, 75, 94)",
+      "background": "rgb(246, 241, 234)",
+      "opacity": "1"
+    },
+    {
+      "label": "11:00–11:15, Сесія, Олександра-Марія Константинопольська, Чекає підтвердження",
+      "height": 13,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 10,
+      "nameWidth": 127.51250457763672,
+      "nameClamped": true,
+      "nameColor": "rgb(18, 35, 58)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1"
+    },
+    {
+      "label": "11:15–11:30, Сесія, Олександра-Марія Константинопольська, Підтверджено",
+      "height": 13,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 10,
+      "nameWidth": 127.51250457763672,
+      "nameClamped": true,
+      "nameColor": "rgb(18, 35, 58)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1"
+    },
+    {
+      "label": "13:00–13:30, Сесія, Олександра-Марія Константинопольська, Підтверджено",
+      "height": 26,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 10,
+      "nameWidth": 127.51250457763672,
+      "nameClamped": true,
+      "nameColor": "rgb(18, 35, 58)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1"
+    },
+    {
+      "label": "15:00–15:45, Сесія, Олександра-Марія Константинопольська, Чекає підтвердження",
+      "height": 39,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 12,
+      "nameWidth": 156.2375030517578,
+      "nameClamped": true,
+      "nameColor": "rgb(18, 35, 58)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1"
+    },
+    {
+      "label": "17:00–17:50, Сесія, Олександра-Марія Константинопольська, Чекає підтвердження",
+      "height": 43.32500076293945,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 24,
+      "nameWidth": 71.3125,
+      "nameClamped": true,
+      "nameColor": "rgb(18, 35, 58)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1"
+    },
+    {
+      "label": "17:15–18:05, Сесія, Олександра-Марія Константинопольська, Підтверджено",
+      "height": 43.32500076293945,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 24,
+      "nameWidth": 71.3125,
+      "nameClamped": true,
+      "nameColor": "rgb(18, 35, 58)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1"
+    },
+    {
+      "label": "19:00–20:00, Сесія, Олександра-Марія Константинопольська, Чекає підтвердження",
+      "height": 50,
+      "nameFits": true,
+      "timeFits": true,
+      "nameHeight": 24,
+      "nameWidth": 156.2375030517578,
+      "nameClamped": true,
+      "nameColor": "rgb(18, 35, 58)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1"
+    }
+  ],
+  "status": "PASS"
+}

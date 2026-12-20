@@ -11,21 +11,26 @@ async function mount(props: Partial<InstanceType<typeof CalendarEventChip>['$pro
   return { router, ...render(CalendarEventChip, { props: { item, timeZone: 'UTC', compact: true, ...props }, global: { plugins: [router] } }) }
 }
 describe('CalendarEventChip density', () => {
+  it('keeps the client name in the visible label even in a micro time block', async () => {
+    const { container } = await mount({ density: 'micro' })
+    expect(container.querySelector('.calendar-session-label__name')).toHaveTextContent(item.title)
+  })
   it.each(['micro', 'short'] as const)('keeps full accessible details and the existing session link in %s layout', async density => {
     const { container, router } = await mount({ density })
     const link = screen.getByRole('link', { name: /16:00–16:30, Сесія, Олександра-Марія Константинопольська, Чекає підтвердження/ })
     expect(link).toHaveAttribute('title', link.getAttribute('aria-label'))
     expect(link).toHaveClass(`pc2-cal-event--density-${density}`)
     expect(screen.getByText('16:00')).toBeInTheDocument()
-    expect(screen.getByText('Очікує')).toBeInTheDocument()
+    expect(screen.getByText(item.statusLabel)).toBeInTheDocument()
     expect(container.querySelector('.pc2-cal-event__marker')).toBeNull()
-    expect(container.querySelector('.pc2-cal-event__title') !== null).toBe(density === 'short')
+    expect(container.querySelector('.calendar-session-label__name')).toHaveTextContent(item.title)
     await fireEvent.click(link)
     await waitFor(() => expect(router.currentRoute.value.path).toBe('/cabinet/sessions/1'))
   })
-  it.each([['CONFIRMED', 'Підтверджено', 'Підтв.'], ['CANCELLED', 'Скасовано', 'Скасовано']])('keeps %s status explicit and accessible', async (status, statusLabel, label) => {
+  it.each([['CONFIRMED', 'Підтверджено'], ['CANCELLED', 'Скасовано']])('keeps %s status in full details without replacing the client name', async (status, statusLabel) => {
     await mount({ item: { ...item, status, statusLabel }, density: 'micro' })
-    expect(screen.getByText(label)).toBeInTheDocument()
+    expect(screen.getByText(statusLabel)).toBeInTheDocument()
+    expect(screen.getByText(item.title)).toBeInTheDocument()
     expect(screen.getByRole('link')).toHaveAccessibleName(new RegExp(statusLabel))
   })
   it('does not expose names, status or action reasons in availability mode', async () => {

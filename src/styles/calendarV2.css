@@ -124,9 +124,9 @@ html[data-ui="v2"] .pc2-cal-event {
   border: 1px solid var(--pc-border-strong); border-radius: 10px; background: var(--pc-bg-card); color: var(--pc-text-main);
   font: var(--pc-fw-regular) 12px/1.25 var(--pc-font); text-align: left; text-decoration: none; cursor: pointer;
 }
-html[data-ui="v2"] .pc2-cal-event__line { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-ui="v2"] .pc2-cal-event__line { display: flex; flex-wrap: wrap; gap: 2px 6px; max-width: 100%; min-width: 0; white-space: normal; }
 html[data-ui="v2"] .pc2-cal-event__time { color: var(--pc-text-muted); }
-html[data-ui="v2"] .pc2-cal-event__title { font-weight: var(--pc-fw-medium); }
+html[data-ui="v2"] .pc2-cal-event__title { min-width: 0; overflow-wrap: anywhere; font-weight: var(--pc-fw-medium); }
 html[data-ui="v2"] .pc2-cal-event__status { font-size: 12px; color: var(--pc-text-muted); }
 html[data-ui="v2"] .pc2-cal-event__marker { align-self: flex-start; padding: 2px 6px; border-radius: 6px; background: var(--pc-peach-100); color: var(--pc-peach-ink); font-size: 10.5px; white-space: nowrap; }
 html[data-ui="v2"] .pc2-cal-event--status-scheduled { border: 1.5px dashed var(--pc-navy-900); }
@@ -144,14 +144,7 @@ html[data-ui="v2"] .pc2-cal-event.is-muted { background: #eeeae3; border: 1px so
 html[data-ui="v2"] .pc2-cal-event.is-muted .pc2-cal-event__title { font-weight: var(--pc-fw-regular); text-decoration: none; }
 /* Short time-grid entries fit the allocated time interval; agenda cards keep their full layout. */
 html[data-ui="v2"] .pc2-cal-grid__slot.is-tight { padding-block: 0; }
-html[data-ui="v2"] .pc2-cal-event--density-micro,
-html[data-ui="v2"] .pc2-cal-event--density-short { min-height: 0; min-width: 0; gap: 0; padding: 2px 4px; border-width: 1px; border-radius: 5px; font-size: 11px; line-height: 14px; }
-html[data-ui="v2"] .pc2-cal-event--density-micro { padding: 0 3px; font-size: 10px; line-height: 11px; justify-content: center; }
-html[data-ui="v2"] :is(.pc2-cal-event--density-micro, .pc2-cal-event--density-short) .pc2-cal-event__line { display: flex; flex: none; width: 100%; gap: 4px; align-items: baseline; }
-html[data-ui="v2"] :is(.pc2-cal-event--density-micro, .pc2-cal-event--density-short) .pc2-cal-event__time { flex: none; }
-html[data-ui="v2"] .pc2-cal-event__compact-status,
-html[data-ui="v2"] .pc2-cal-event--density-short > .pc2-cal-event__title { min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html[data-ui="v2"] .pc2-cal-event__compact-status { font-weight: var(--pc-fw-medium); }
+html[data-ui="v2"] .pc2-cal-event.pc2-cal-event--time-grid { container: calendar-session / size; min-height: 0; min-width: 0; padding: 0 3px; gap: 0; border-width: 1px; }
 html[data-ui="v2"] .pc2-cal-event:focus-visible, html[data-ui="v2"] .pc2-cal-window:focus-visible { outline: var(--pc-focus-width) solid var(--pc-navy-900); outline-offset: var(--pc-focus-offset); z-index: 6; position: relative; }
 
 /* «Потребує дії» */

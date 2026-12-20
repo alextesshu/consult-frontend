@@ -26,6 +26,19 @@ function declarations(selector: string, width: number) {
 }
 
 describe('schedule mobile containment', () => {
+  it('lets timed session labels use their actual allocated size without a 24px minimum', () => {
+    const event = declarations('.calendar-slot.schedule-event', 1280)
+    expect(event.container).toBe('calendar-session / size')
+    expect(event['min-height']).toBe('0')
+    expect(event.padding).toBe('0 3px')
+  })
+
+  it('wraps full mobile client names instead of clipping them after the time', () => {
+    expect(declarations('.mobile-slot--event', 390)['flex-wrap']).toBe('wrap')
+    expect(declarations('.mobile-slot__time', 390).flex).toBe('none')
+    expect(declarations('.mobile-slot__meta', 390)['white-space']).toBe('normal')
+    expect(declarations('.mobile-slot__meta', 390)['overflow-wrap']).toBe('anywhere')
+  })
   it.each([375, 380, 390, 520])('keeps seven full-width day buttons inside shrinkable grid tracks at %ipx', width => {
     const days = declarations('.day-list', width)
     expect(days.display).toBe('grid')
