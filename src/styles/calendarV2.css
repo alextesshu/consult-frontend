@@ -48,6 +48,7 @@ html[data-ui="v2"] .pc2-cal__deviation span { color: var(--pc-text-muted); }
 
 /* Next-action card */
 html[data-ui="v2"] .pc2-cal-next {
+  container: calendar-next / inline-size;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto; gap: 6px var(--pc-space-3); align-items: center;
   padding: 14px 16px; border-radius: 20px; background: var(--pc-navy-900); color: var(--pc-bg-card); min-width: 0;
 }
@@ -64,6 +65,15 @@ html[data-ui="v2"] .pc2-cal-next__btn {
 }
 html[data-ui="v2"] .pc2-cal-next.is-quiet .pc2-cal-next__btn { border: 1px solid var(--pc-border); }
 html[data-ui="v2"] .pc2-cal-next__btn:hover { background: var(--pc-bg-soft); color: var(--pc-navy-900); }
+html[data-ui="v2"] .pc2-cal-next.is-session .pc2-cal-next__who { min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+html[data-ui="v2"] .pc2-cal-next.is-session .pc2-cal-next__state { min-width: 0; overflow-wrap: anywhere; }
+/* A narrow card (also the desktop 420px column) gives the date/name full width.
+   Wide cards retain the compact side CTA and their existing height. */
+@container calendar-next (max-width: 520px) {
+  html[data-ui="v2"] .pc2-cal-next.is-session .pc2-cal-next__meta,
+  html[data-ui="v2"] .pc2-cal-next.is-session .pc2-cal-next__who { grid-column: 1 / -1; }
+  html[data-ui="v2"] .pc2-cal-next.is-session .pc2-cal-next__btn { grid-row: auto; }
+}
 
 /* States */
 html[data-ui="v2"] .pc2-cal__body { min-width: 0; }

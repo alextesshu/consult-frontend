@@ -1,0 +1,1149 @@
+{
+  "beforeFailures": 6,
+  "wideShortNameHeight": [
+    104.390625,
+    104.390625
+  ],
+  "results": [
+    {
+      "phase": "before",
+      "width": 1280,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": false,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 420,
+        "height": 124.390625,
+        "bottom": 195.984375
+      },
+      "headingRect": {
+        "x": 40,
+        "y": 131.59375,
+        "width": 241.4375,
+        "height": 23.59375,
+        "bottom": 155.1875
+      },
+      "link": {
+        "x": 293.4375,
+        "y": 115.78125,
+        "width": 134.5625,
+        "height": 36,
+        "bottom": 151.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 1280,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": false,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 420,
+        "height": 147.984375,
+        "bottom": 219.578125
+      },
+      "headingRect": {
+        "x": 41,
+        "y": 112.59375,
+        "width": 237.4375,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 290.4375,
+        "y": 127.578125,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 163.578125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 1280,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": false,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 420,
+        "height": 147.984375,
+        "bottom": 219.578125
+      },
+      "headingRect": {
+        "x": 41,
+        "y": 112.59375,
+        "width": 237.4375,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 290.4375,
+        "y": 127.578125,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 163.578125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 1560,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": false,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 84,
+        "y": 71.59375,
+        "width": 420,
+        "height": 124.390625,
+        "bottom": 195.984375
+      },
+      "headingRect": {
+        "x": 100,
+        "y": 131.59375,
+        "width": 241.4375,
+        "height": 23.59375,
+        "bottom": 155.1875
+      },
+      "link": {
+        "x": 353.4375,
+        "y": 115.78125,
+        "width": 134.5625,
+        "height": 36,
+        "bottom": 151.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 1560,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": false,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 84,
+        "y": 71.59375,
+        "width": 420,
+        "height": 147.984375,
+        "bottom": 219.578125
+      },
+      "headingRect": {
+        "x": 101,
+        "y": 112.59375,
+        "width": 237.4375,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 350.4375,
+        "y": 127.578125,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 163.578125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 1560,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": false,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 84,
+        "y": 71.59375,
+        "width": 420,
+        "height": 147.984375,
+        "bottom": 219.578125
+      },
+      "headingRect": {
+        "x": 101,
+        "y": 112.59375,
+        "width": 237.4375,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 350.4375,
+        "y": 127.578125,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 163.578125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 820,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 772,
+        "height": 104.390625,
+        "bottom": 175.984375
+      },
+      "headingRect": {
+        "x": 40,
+        "y": 111.59375,
+        "width": 593.4375,
+        "height": 23.59375,
+        "bottom": 135.1875
+      },
+      "link": {
+        "x": 645.4375,
+        "y": 105.78125,
+        "width": 134.5625,
+        "height": 36,
+        "bottom": 141.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 820,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 772,
+        "height": 106.390625,
+        "bottom": 177.984375
+      },
+      "headingRect": {
+        "x": 41,
+        "y": 112.59375,
+        "width": 589.4375,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 642.4375,
+        "y": 106.78125,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 142.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 820,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 772,
+        "height": 106.390625,
+        "bottom": 177.984375
+      },
+      "headingRect": {
+        "x": 41,
+        "y": 112.59375,
+        "width": 589.4375,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 642.4375,
+        "y": 106.78125,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 142.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 390,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 12,
+        "y": 83.1875,
+        "width": 366,
+        "height": 164.46875,
+        "bottom": 247.65625
+      },
+      "headingRect": {
+        "x": 26,
+        "y": 118.375,
+        "width": 338,
+        "height": 40.09375,
+        "bottom": 158.46875
+      },
+      "link": {
+        "x": 26,
+        "y": 191.65625,
+        "width": 134.5625,
+        "height": 44,
+        "bottom": 235.65625
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 390,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 12,
+        "y": 83.1875,
+        "width": 366,
+        "height": 165.609375,
+        "bottom": 248.796875
+      },
+      "headingRect": {
+        "x": 27,
+        "y": 119.375,
+        "width": 336,
+        "height": 20.046875,
+        "bottom": 139.421875
+      },
+      "link": {
+        "x": 27,
+        "y": 191.796875,
+        "width": 136.5625,
+        "height": 44,
+        "bottom": 235.796875
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 390,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 12,
+        "y": 83.1875,
+        "width": 366,
+        "height": 165.609375,
+        "bottom": 248.796875
+      },
+      "headingRect": {
+        "x": 27,
+        "y": 119.375,
+        "width": 336,
+        "height": 20.046875,
+        "bottom": 139.421875
+      },
+      "link": {
+        "x": 27,
+        "y": 191.796875,
+        "width": 136.5625,
+        "height": 44,
+        "bottom": 235.796875
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 440,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 12,
+        "y": 59.59375,
+        "width": 416,
+        "height": 164.46875,
+        "bottom": 224.0625
+      },
+      "headingRect": {
+        "x": 26,
+        "y": 94.78125,
+        "width": 388,
+        "height": 40.09375,
+        "bottom": 134.875
+      },
+      "link": {
+        "x": 26,
+        "y": 168.0625,
+        "width": 134.5625,
+        "height": 44,
+        "bottom": 212.0625
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 440,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 12,
+        "y": 59.59375,
+        "width": 416,
+        "height": 165.609375,
+        "bottom": 225.203125
+      },
+      "headingRect": {
+        "x": 27,
+        "y": 95.78125,
+        "width": 386,
+        "height": 20.046875,
+        "bottom": 115.828125
+      },
+      "link": {
+        "x": 27,
+        "y": 168.203125,
+        "width": 136.5625,
+        "height": 44,
+        "bottom": 212.203125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "before",
+      "width": 440,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "hidden",
+        "ellipsis": "ellipsis"
+      },
+      "card": {
+        "x": 12,
+        "y": 59.59375,
+        "width": 416,
+        "height": 165.609375,
+        "bottom": 225.203125
+      },
+      "headingRect": {
+        "x": 27,
+        "y": 95.78125,
+        "width": 386,
+        "height": 20.046875,
+        "bottom": 115.828125
+      },
+      "link": {
+        "x": 27,
+        "y": 168.203125,
+        "width": 136.5625,
+        "height": 44,
+        "bottom": 212.203125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 1280,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 420,
+        "height": 143.1875,
+        "bottom": 214.78125
+      },
+      "headingRect": {
+        "x": 40,
+        "y": 111.59375,
+        "width": 388,
+        "height": 47.1875,
+        "bottom": 158.78125
+      },
+      "link": {
+        "x": 293.4375,
+        "y": 164.78125,
+        "width": 134.5625,
+        "height": 36,
+        "bottom": 200.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 1280,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 420,
+        "height": 147.984375,
+        "bottom": 219.578125
+      },
+      "headingRect": {
+        "x": 41,
+        "y": 112.59375,
+        "width": 386,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 290.4375,
+        "y": 155.375,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 191.375
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 1280,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 420,
+        "height": 147.984375,
+        "bottom": 219.578125
+      },
+      "headingRect": {
+        "x": 41,
+        "y": 112.59375,
+        "width": 386,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 290.4375,
+        "y": 155.375,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 191.375
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 1560,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 84,
+        "y": 71.59375,
+        "width": 420,
+        "height": 143.1875,
+        "bottom": 214.78125
+      },
+      "headingRect": {
+        "x": 100,
+        "y": 111.59375,
+        "width": 388,
+        "height": 47.1875,
+        "bottom": 158.78125
+      },
+      "link": {
+        "x": 353.4375,
+        "y": 164.78125,
+        "width": 134.5625,
+        "height": 36,
+        "bottom": 200.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 1560,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 84,
+        "y": 71.59375,
+        "width": 420,
+        "height": 147.984375,
+        "bottom": 219.578125
+      },
+      "headingRect": {
+        "x": 101,
+        "y": 112.59375,
+        "width": 386,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 350.4375,
+        "y": 155.375,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 191.375
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 1560,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 84,
+        "y": 71.59375,
+        "width": 420,
+        "height": 147.984375,
+        "bottom": 219.578125
+      },
+      "headingRect": {
+        "x": 101,
+        "y": 112.59375,
+        "width": 386,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 350.4375,
+        "y": 155.375,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 191.375
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 820,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 772,
+        "height": 104.390625,
+        "bottom": 175.984375
+      },
+      "headingRect": {
+        "x": 40,
+        "y": 111.59375,
+        "width": 593.4375,
+        "height": 23.59375,
+        "bottom": 135.1875
+      },
+      "link": {
+        "x": 645.4375,
+        "y": 105.78125,
+        "width": 134.5625,
+        "height": 36,
+        "bottom": 141.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 820,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 772,
+        "height": 106.390625,
+        "bottom": 177.984375
+      },
+      "headingRect": {
+        "x": 41,
+        "y": 112.59375,
+        "width": 589.4375,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 642.4375,
+        "y": 106.78125,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 142.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 820,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 24,
+        "y": 71.59375,
+        "width": 772,
+        "height": 106.390625,
+        "bottom": 177.984375
+      },
+      "headingRect": {
+        "x": 41,
+        "y": 112.59375,
+        "width": 589.4375,
+        "height": 23.59375,
+        "bottom": 136.1875
+      },
+      "link": {
+        "x": 642.4375,
+        "y": 106.78125,
+        "width": 136.5625,
+        "height": 36,
+        "bottom": 142.78125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 390,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 12,
+        "y": 83.1875,
+        "width": 366,
+        "height": 164.46875,
+        "bottom": 247.65625
+      },
+      "headingRect": {
+        "x": 26,
+        "y": 118.375,
+        "width": 338,
+        "height": 40.09375,
+        "bottom": 158.46875
+      },
+      "link": {
+        "x": 26,
+        "y": 191.65625,
+        "width": 134.5625,
+        "height": 44,
+        "bottom": 235.65625
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 390,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 12,
+        "y": 83.1875,
+        "width": 366,
+        "height": 165.609375,
+        "bottom": 248.796875
+      },
+      "headingRect": {
+        "x": 27,
+        "y": 119.375,
+        "width": 336,
+        "height": 20.046875,
+        "bottom": 139.421875
+      },
+      "link": {
+        "x": 27,
+        "y": 191.796875,
+        "width": 136.5625,
+        "height": 44,
+        "bottom": 235.796875
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 390,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 12,
+        "y": 83.1875,
+        "width": 366,
+        "height": 165.609375,
+        "bottom": 248.796875
+      },
+      "headingRect": {
+        "x": 27,
+        "y": 119.375,
+        "width": 336,
+        "height": 20.046875,
+        "bottom": 139.421875
+      },
+      "link": {
+        "x": 27,
+        "y": 191.796875,
+        "width": 136.5625,
+        "height": 44,
+        "bottom": 235.796875
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 440,
+      "day": "today",
+      "heading": "Олександра-Марія Константинопольська-Григоренко",
+      "meta": "Наступна сесія · сьогодні 09:00 · через 1 год",
+      "state": "Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 12,
+        "y": 59.59375,
+        "width": 416,
+        "height": 164.46875,
+        "bottom": 224.0625
+      },
+      "headingRect": {
+        "x": 26,
+        "y": 94.78125,
+        "width": 388,
+        "height": 40.09375,
+        "bottom": 134.875
+      },
+      "link": {
+        "x": 26,
+        "y": 168.0625,
+        "width": 134.5625,
+        "height": 44,
+        "bottom": 212.0625
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 440,
+      "day": "tomorrow",
+      "heading": "Найближча — завтра 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 12,
+        "y": 59.59375,
+        "width": 416,
+        "height": 165.609375,
+        "bottom": 225.203125
+      },
+      "headingRect": {
+        "x": 27,
+        "y": 95.78125,
+        "width": 386,
+        "height": 20.046875,
+        "bottom": 115.828125
+      },
+      "link": {
+        "x": 27,
+        "y": 168.203125,
+        "width": 136.5625,
+        "height": 44,
+        "bottom": 212.203125
+      },
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 440,
+      "day": "other",
+      "heading": "Найближча — Сб, 26 грудня · 09:00",
+      "meta": "Сьогодні сесій немає",
+      "state": "Олександра-Марія Константинопольська-Григоренко · Підтверджено · Онлайн",
+      "headingFits": true,
+      "metaFits": true,
+      "stateFits": true,
+      "headingStyle": {
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "ellipsis": "clip"
+      },
+      "card": {
+        "x": 12,
+        "y": 59.59375,
+        "width": 416,
+        "height": 165.609375,
+        "bottom": 225.203125
+      },
+      "headingRect": {
+        "x": 27,
+        "y": 95.78125,
+        "width": 386,
+        "height": 20.046875,
+        "bottom": 115.828125
+      },
+      "link": {
+        "x": 27,
+        "y": 168.203125,
+        "width": 136.5625,
+        "height": 44,
+        "bottom": 212.203125
+      },
+      "overflow": false
+    }
+  ]
+}
