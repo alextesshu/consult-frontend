@@ -3293,6 +3293,7 @@ function scheduleEventClass(event: ScheduleSession) {
     'calendar-session': event.type === 'session' || isSessionBackedBookedEvent(event),
     'mobile-slot--session': event.type === 'session' || isSessionBackedBookedEvent(event),
     'schedule-event--archived': isArchivedScheduleSession(event),
+    'schedule-event--confirmed': (event.type === 'session' || isSessionBackedBookedEvent(event)) && String(event.status || '').toUpperCase() === 'CONFIRMED',
   }
 }
 
@@ -5383,6 +5384,22 @@ onBeforeUnmount(() => {
   min-height: 0;
   min-width: 0;
   padding: 0 3px;
+}
+
+/* Inset accent preserves the exact time-grid box and KAN-165 label width. */
+.calendar-session.schedule-event--confirmed,
+.mobile-schedule-event.schedule-event--confirmed > .mobile-slot {
+  background: var(--pc-info-soft);
+  border-color: var(--pc-info-border);
+  color: var(--pc-navy-900);
+  box-shadow: inset 3px 0 0 var(--pc-info);
+}
+
+.calendar-session.schedule-event--confirmed:hover,
+.calendar-session.schedule-event--confirmed:focus-visible,
+.mobile-schedule-event.schedule-event--confirmed > .mobile-slot:hover,
+.mobile-schedule-event.schedule-event--confirmed > .mobile-slot:focus-visible {
+  border-color: var(--pc-info);
 }
 
 .calendar-empty {

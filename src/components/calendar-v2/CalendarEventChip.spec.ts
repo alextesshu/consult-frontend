@@ -40,6 +40,15 @@ describe('CalendarEventChip density', () => {
     expect(container).not.toHaveTextContent('Очікує')
     expect(screen.getByRole('link')).toHaveAttribute('title', '16:00–16:30, Зайнято')
   })
+  it('keeps a confirmed availability event anonymous in both grid and agenda', async () => {
+    const { container, rerender } = await mount({ item: { ...item, status: 'CONFIRMED', statusLabel: 'Підтверджено' }, muted: true, timeGrid: true })
+    expect(screen.getByRole('link')).toHaveClass('is-muted', 'pc2-cal-event--status-confirmed')
+    expect(container).not.toHaveTextContent(item.title)
+    expect(container).not.toHaveTextContent('Підтверджено')
+    await rerender({ timeGrid: false })
+    expect(container).not.toHaveTextContent(item.title)
+    expect(screen.getByRole('link')).toHaveAccessibleName('16:00–16:30, Зайнято')
+  })
   it('keeps the full agenda layout when density is not supplied', async () => {
     const { container } = await mount({ compact: false })
     expect(screen.getByText('16:00–16:30')).toBeInTheDocument()
