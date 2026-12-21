@@ -1,5 +1,5 @@
 <template>
-  <section class="pc2-cal-next" :class="{ 'is-quiet': quiet, 'is-loading': loading }" aria-labelledby="pc2-cal-next-title">
+  <section class="pc2-cal-next" :class="{ 'is-quiet': quiet, 'is-loading': loading, 'is-session': card.kind === 'session' }" aria-labelledby="pc2-cal-next-title">
     <template v-if="loading">
       <p class="pc2-cal-next__meta">Найближча дія</p>
       <p id="pc2-cal-next-title" class="pc2-cal-next__who">Завантажуємо…</p>
