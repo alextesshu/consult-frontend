@@ -2952,6 +2952,9 @@ describe('SlotsView', () => {
     expect(event.querySelector('.calendar-session-label__name')).toHaveTextContent(name)
     expect(event.querySelector('.calendar-session-label__start')).toHaveTextContent('14:00')
     expect(event).toHaveAccessibleName(new RegExp(name))
+    expect(event.classList.contains('schedule-event--confirmed')).toBe(status === 'CONFIRMED')
+    const mobile = container.querySelector('.mobile-schedule-event')!
+    expect(mobile.classList.contains('schedule-event--confirmed')).toBe(status === 'CONFIRMED')
     await fireEvent.click(event)
     expect(within(container.querySelector('.slot-detail-panel')!).getByRole('link', { name: 'Відкрити сесію' })).toHaveAttribute('href', '/cabinet/sessions/92')
   })

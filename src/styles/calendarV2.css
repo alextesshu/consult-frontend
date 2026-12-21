@@ -130,6 +130,11 @@ html[data-ui="v2"] .pc2-cal-event__title { min-width: 0; overflow-wrap: anywhere
 html[data-ui="v2"] .pc2-cal-event__status { font-size: 12px; color: var(--pc-text-muted); }
 html[data-ui="v2"] .pc2-cal-event__marker { align-self: flex-start; padding: 2px 6px; border-radius: 6px; background: var(--pc-peach-100); color: var(--pc-peach-ink); font-size: 10.5px; white-space: nowrap; }
 html[data-ui="v2"] .pc2-cal-event--status-scheduled { border: 1.5px dashed var(--pc-navy-900); }
+/* No border-width/padding change: short labels retain their full allocation. */
+html[data-ui="v2"] .pc2-cal-event--status-confirmed:where(:not(.is-muted)) { background: var(--pc-info-soft); border-color: var(--pc-info-border); color: var(--pc-navy-900); box-shadow: inset 3px 0 0 var(--pc-info); }
+html[data-ui="v2"] .pc2-cal-event--status-confirmed:where(:not(.is-muted)) .pc2-cal-event__time,
+html[data-ui="v2"] .pc2-cal-event--status-confirmed:where(:not(.is-muted)) .pc2-cal-event__status { color: inherit; }
+html[data-ui="v2"] .pc2-cal-event--status-confirmed:where(:not(.is-muted)):where(:hover, :focus-visible) { border-color: var(--pc-info); }
 html[data-ui="v2"] .pc2-cal-event.is-reschedule { background: #fff4e8; border: 1.5px solid #f2a65e; }
 html[data-ui="v2"] .pc2-cal-event.is-missing-link { background: #e8eef6; border-color: #c9d4e3; }
 html[data-ui="v2"] .pc2-cal-event--status-completed { background: var(--pc-bg-soft); border-color: var(--pc-border); color: var(--pc-text-body); }
