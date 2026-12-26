@@ -104,9 +104,10 @@
         <RouterLink class="pc2-btn pc2-btn--primary" to="/for-clients" @click="trackClientEntryCta">Для клієнтів →</RouterLink>
       </section>
       <section id="pricing" class="pc2-home__pricing" aria-labelledby="pricing-title">
+        <component :is="HomeOfferPreview" v-if="showHomeOfferPreview" embedded />
         <div class="pc2-home__pricing-header">
         <div class="pc2-home__heading">
-          <h2 id="pricing-title" class="pc2-home__title">Тарифи</h2>
+          <h2 id="pricing-title" class="pc2-home__title">{{ showHomeOfferPreview ? 'Чинні тарифи' : 'Тарифи' }}</h2>
           <p class="pc2-home__lead">
             Start — для знайомства з Pro Consult і невеликої практики. Pro — для регулярної роботи з більшою кількістю клієнтів і розширеними інструментами.
           </p>
@@ -464,8 +465,9 @@
       </section>
 
       <section id="pricing" class="pricing reveal" aria-labelledby="pricing-title">
+        <component :is="HomeOfferPreview" v-if="showHomeOfferPreview" embedded />
         <div class="section-head section-head--center pricing-head">
-          <h2 id="pricing-title" class="section-head__title pricing-title">Тарифи</h2>
+          <h2 id="pricing-title" class="section-head__title pricing-title">{{ showHomeOfferPreview ? 'Чинні тарифи' : 'Тарифи' }}</h2>
           <p class="section-head__subtitle">
             Start — для знайомства з Pro Consult і невеликої практики. Pro — для регулярної роботи з більшою кількістю клієнтів і розширеними інструментами.
           </p>
@@ -559,7 +561,7 @@
 import PublishedOfferCards from '../components/PublishedOfferCards.vue'
 import { useOfferCatalog } from '../composables/useOfferCatalog'
 import { useExtraSlotSales } from '../composables/useExtraSlotSales'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { productAnalytics } from '../lib/productAnalytics'
@@ -585,12 +587,20 @@ type IconKey =
   | 'support'
 
 const { hasPublishedOffers, publishedOffers } = useOfferCatalog()
+const props = withDefaults(defineProps<{ previewPricing?: boolean }>(), { previewPricing: false })
+const HomeOfferPreview = typeof __STAGING_PRICING_PREVIEW__ !== 'undefined' && __STAGING_PRICING_PREVIEW__
+  ? defineAsyncComponent(() => import('./PricingPreviewView.vue'))
+  : null
 
 const router = useRouter()
 const auth = useAuthStore()
 const { salesVerifiedOpen } = useExtraSlotSales()
 const isAuthenticated = computed(() => Boolean(auth.accessToken))
 const roles = computed(() => auth.me?.user.roles ?? auth.user?.roles ?? [])
+const showHomeOfferPreview = computed(() => Boolean(
+  HomeOfferPreview && props.previewPricing && isAuthenticated.value &&
+  roles.value.some(role => String(role).toUpperCase() === 'ADMIN') && !hasPublishedOffers.value
+))
 const billingCycle = ref<'monthly' | 'yearly'>('monthly')
 let clientEntryCtaTracked = false
 

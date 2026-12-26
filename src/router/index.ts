@@ -75,6 +75,12 @@ const routes = [
     name: 'pricing-preview',
     component: () => import('../views/PricingPreviewView.vue'),
     meta: { requiresAuth: true, requiresRole: 'ADMIN' },
+  }, {
+    path: '/pricing-preview/home',
+    name: 'pricing-preview-home',
+    component: HomeView,
+    props: { previewPricing: true },
+    meta: { requiresAuth: true, requiresRole: 'ADMIN', publicSurface: 'neutral' },
   }] : []),
   { path: '/', name: 'home', component: HomeView, meta: { publicSurface: 'neutral' } },
   { path: '/for-clients', name: 'for-clients', component: ForClientsView, meta: { publicSurface: 'neutral' } },

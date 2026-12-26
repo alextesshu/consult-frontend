@@ -18,4 +18,9 @@ assert(assets.length > 0, 'No built assets found')
 const previewAssets = assets.filter((path) => /pricing-preview|PricingPreviewView/.test(readFileSync(path, 'utf8')))
 assert(expected === 'staging' ? previewAssets.length > 0 : previewAssets.length === 0,
   `${expected} bundle violated pricing preview isolation`)
+const content = assets.map((path) => readFileSync(path, 'utf8')).join('\n')
+for (const marker of ['pricing-preview/home', 'INFORMATIONAL_PREVIEW_ONLY']) {
+  assert(expected === 'staging' ? content.includes(marker) : !content.includes(marker),
+    `${expected} bundle violated Home preview isolation`)
+}
 console.log(`Pricing preview ${expected} bundle boundary: PASS`)

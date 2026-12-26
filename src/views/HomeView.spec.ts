@@ -22,7 +22,7 @@ vi.mock('../lib/productAnalytics', () => ({
   productAnalytics: { capture: vi.fn(), initialize: vi.fn(), identify: vi.fn(), reset: vi.fn() },
 }))
 
-async function renderHome(options?: { authenticated?: boolean; roles?: string[] }) {
+async function renderHome(options?: { authenticated?: boolean; roles?: string[]; previewPricing?: boolean }) {
   const routes = [
     { path: '/', component: HomeView },
     { path: '/signup', component: { template: '<div>Signup</div>' } },
@@ -65,6 +65,7 @@ async function renderHome(options?: { authenticated?: boolean; roles?: string[] 
   await router.isReady()
 
   const result = render(HomeView, {
+    props: { previewPricing: options?.previewPricing ?? false },
     global: {
       plugins: [pinia, router],
     },
@@ -83,6 +84,76 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); applyUiVersion('v1') })
 
 describe('HomeView', () => {
+  it.each(['v1', 'v2'] as const)('adds informational 2027 cards without replacing inactive live pricing in %s', async ui => {
+    vi.stubGlobal('__STAGING_PRICING_PREVIEW__', true)
+    applyUiVersion(ui)
+    const { container } = await renderHome({ authenticated: true, roles: ['ADMIN'], previewPricing: true })
+    const preview = await screen.findByTestId('home-offer-preview')
+    const cards = within(preview)
+    expect(cards.getByRole('heading', { level: 2, name: 'Тарифи 2027' })).toBeInTheDocument()
+    expect(preview).toHaveTextContent('не публікує каталог і не вмикає продажі')
+    expect(preview).toHaveTextContent('Раніше надані права зберігаються')
+    expect(preview).toHaveTextContent('LEADER — без нових самостійних продажів')
+    expect(preview.querySelectorAll('.offer-card')).toHaveLength(2)
+    expect(cards.getByRole('article', { name: 'START' })).toHaveTextContent(/0\s*(?:₴|грн)/)
+    expect(preview).toHaveTextContent('3 активні клієнти')
+    expect(preview).toHaveTextContent(/490\s*(?:₴|грн)/)
+    expect(preview).toHaveTextContent(/1\s*990\s*(?:₴|грн)/)
+    expect(preview).toHaveTextContent('6 календарних місяців PRO')
+    expect(preview).toHaveTextContent('лише після окремої погодженої активації')
+    expect(preview).toHaveTextContent('Оформлення з 1 до 31 січня 2027 року.')
+    expect(preview).toHaveTextContent('Акція наразі недоступна')
+    expect(preview.querySelectorAll('a,form,input')).toHaveLength(0)
+    expect(cards.getAllByRole('button')).toHaveLength(2)
+    expect(preview).not.toHaveTextContent(/Економія|Один раз на спеціаліста|Без автоматичного продовження/)
+    await fireEvent.click(cards.getByRole('button', { name: 'Рік' }))
+    expect(preview).toHaveTextContent(/4\s*900\s*(?:₴|грн)/)
+    expect(preview).toHaveTextContent('За 12 календарних місяців')
+    expect(preview).toHaveTextContent('Пропозиція наразі недоступна')
+    expect(screen.getByRole('heading', { name: 'Чинні тарифи' })).toBeInTheDocument()
+    expect(screen.getByText('990 грн/міс')).toBeInTheDocument()
+    expect(container).toHaveTextContent('30 днів Pro безкоштовно')
+    expect(container.querySelectorAll('h1')).toHaveLength(1)
+    expect(container.querySelector('#pricing')).not.toBeNull()
+    expect(offerState.hasPublishedOffers.value).toBe(false)
+    expect(offerState.publishedOffers.value).toEqual([])
+  })
+
+  it.each(['v1', 'v2'] as const)('uses published API terms instead of synthetic preview data in %s', async ui => {
+    vi.stubGlobal('__STAGING_PRICING_PREVIEW__', true)
+    applyUiVersion(ui)
+    offerState.hasPublishedOffers.value = true
+    offerState.publishedOffers.value = publishedCatalog().offers.map(offer => offer.offer_id === 'pro_monthly' ? { ...offer, amount_minor: 57500 } : offer)
+    const { container } = await renderHome({ authenticated: true, roles: ['ADMIN'], previewPricing: true })
+    expect(screen.queryByTestId('home-offer-preview')).not.toBeInTheDocument()
+    expect(screen.getByTestId('published-offers')).toHaveTextContent(/575\s*(?:₴|грн)/)
+    expect(screen.queryByText('990 грн/міс')).not.toBeInTheDocument()
+    expect(screen.getByTestId('published-offers').querySelectorAll('a,form,input')).toHaveLength(0)
+    expect(container.querySelector('#pricing')).not.toBeNull()
+  })
+
+  it.each(['v1', 'v2'] as const)('keeps normal Home and production preview props on inactive fallback in %s', async ui => {
+    applyUiVersion(ui)
+    vi.stubGlobal('__STAGING_PRICING_PREVIEW__', false)
+    const view = await renderHome({ authenticated: true, roles: ['ADMIN'], previewPricing: true })
+    expect(screen.queryByTestId('home-offer-preview')).not.toBeInTheDocument()
+    expect(screen.getByText('990 грн/міс')).toBeInTheDocument()
+    view.unmount()
+    vi.stubGlobal('__STAGING_PRICING_PREVIEW__', true)
+    const normal = await renderHome({ authenticated: true, roles: ['ADMIN'] })
+    await normal.router.replace({ path: '/', query: { previewPricing: 'true', preview: '2027' } })
+    expect(screen.queryByTestId('home-offer-preview')).not.toBeInTheDocument()
+    expect(screen.getByText('990 грн/міс')).toBeInTheDocument()
+  })
+
+  it.each([{ roles: undefined }, { roles: ['SPECIALIST'] }, { roles: ['CLIENT'] }])('does not expose informational draft terms to non-admin identities $roles', async ({ roles }) => {
+    vi.stubGlobal('__STAGING_PRICING_PREVIEW__', true)
+    await renderHome({ authenticated: Boolean(roles), roles, previewPricing: true })
+    expect(screen.queryByTestId('home-offer-preview')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Тарифи 2027' })).not.toBeInTheDocument()
+    expect(screen.getByText('990 грн/міс')).toBeInTheDocument()
+  })
+
   it.each(['v1', 'v2'] as const)('renders only published API cards in %s without a new checkout', async (ui) => {
     applyUiVersion(ui)
     offerState.hasPublishedOffers.value = true
