@@ -2533,11 +2533,23 @@ const publicProfileReadinessCountText = computed(
   () => `${publicProfileReadiness.value.completed_count} з ${publicProfileReadiness.value.total_count}`
 )
 
-const publicProfileReadinessHelper = computed(() =>
-  publicProfileReadiness.value.is_ready
+const publicProfileReadinessHelper = computed(() => {
+  if (persistedPublicProfileEnabled.value && !publicProfileReadiness.value.is_ready) {
+    const missing = missingProfileReadinessItems.value
+    if (
+      profile.public_booking_mode === 'direct_booking' &&
+      missing.length === 1 &&
+      missing[0]?.key === 'first_contact' &&
+      missing[0]?.reason === 'no_future_slots'
+    ) {
+      return 'Профіль опубліковано. Наразі немає вільного часу для запису.'
+    }
+    return 'Профіль опубліковано. Перевірте незаповнені обов’язкові дані перед збереженням.'
+  }
+  return publicProfileReadiness.value.is_ready
     ? 'Усі обов’язкові дані заповнені.'
     : 'Заповніть обов’язкові дані, щоб опублікувати профіль.'
-)
+})
 
 const canChangeSearchVisibility = computed(() =>
   Boolean(
@@ -2670,14 +2682,20 @@ const isPendingSearchDisable = computed(
 )
 
 const searchVisibilityHelper = computed(() => {
-  if (!publicProfileReadiness.value.is_ready) {
-    return 'Пошук стане доступним після заповнення мінімально необхідної інформації та публікації сторінки.'
-  }
   if (isPendingSearchEnable.value) {
     return 'Показ у пошуку буде ввімкнено після збереження.'
   }
   if (isPendingSearchDisable.value) {
     return 'Показ у пошуку буде вимкнено після збереження.'
+  }
+  if (persistedPublicProfileEnabled.value && persistedSearchVisible.value) {
+    return 'Клієнти можуть знайти сторінку через пошук спеціалістів.'
+  }
+  if (persistedPublicProfileEnabled.value && !publicProfileReadiness.value.is_ready) {
+    return 'Сторінка доступна за прямим посиланням. Показ у пошуку вимкнено.'
+  }
+  if (!publicProfileReadiness.value.is_ready) {
+    return 'Пошук стане доступним після заповнення мінімально необхідної інформації та публікації сторінки.'
   }
   if (!profile.public_profile_enabled) {
     return 'Спочатку опублікуйте сторінку. Після цього можна окремо ввімкнути її показ у пошуку.'
