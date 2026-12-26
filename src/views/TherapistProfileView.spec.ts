@@ -860,6 +860,88 @@ describe('TherapistProfileView', () => {
     expect(mockedUpdateSpecialistProfile).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['v1', false], ['v1', true], ['v2', false], ['v2', true],
+  ] as const)('shows persisted publication and discovery for fully booked profiles (%s, %s)', async (ui, discovery) => {
+    applyUiVersion(ui)
+    const profile = makeProfileWithSingleMissingReadinessItem('first_contact', 'Перший контакт', {
+      reason: 'no_future_slots',
+      message: 'Створіть хоча б одне майбутнє вікно для запису.',
+      action_label: 'Створити вікна для запису',
+      action_route: '/cabinet/slots?tab=availability',
+    })
+    profile.public_booking_mode = 'direct_booking'
+    profile.is_search_visible = discovery
+    mockedFetchSpecialistProfile.mockResolvedValue(profile)
+    const view = renderView()
+    try {
+      expect(await screen.findByText('Профіль опубліковано. Наразі немає вільного часу для запису.')).toBeInTheDocument()
+      expect(screen.getByText('Сторінка доступна за посиланням')).toBeInTheDocument()
+      expect(screen.getByText('5 з 6')).toBeInTheDocument()
+      expect(screen.queryByText('Заповніть обов’язкові дані, щоб опублікувати профіль.')).not.toBeInTheDocument()
+      expect(screen.getByText(discovery
+        ? 'Клієнти можуть знайти сторінку через пошук спеціалістів.'
+        : 'Сторінка доступна за прямим посиланням. Показ у пошуку вимкнено.')).toBeInTheDocument()
+      const checkbox = screen.getByLabelText('Показувати мою сторінку в пошуку')
+      if (discovery) {
+        expect(checkbox).toBeChecked()
+        expect(checkbox).toBeEnabled()
+        await fireEvent.click(checkbox)
+        expect(screen.getByText('Показ у пошуку буде вимкнено після збереження.')).toBeInTheDocument()
+      } else {
+        expect(checkbox).not.toBeChecked()
+        expect(checkbox).toBeDisabled()
+      }
+      expect(mockedUpdateSpecialistProfile).not.toHaveBeenCalled()
+    } finally {
+      view.unmount()
+      applyUiVersion('v1')
+    }
+  })
+
+  it('does not describe an unpublished fully booked profile as published', async () => {
+    const profile = makeProfileWithSingleMissingReadinessItem('first_contact', 'Перший контакт', {
+      reason: 'no_future_slots',
+    })
+    profile.public_booking_mode = 'direct_booking'
+    profile.public_profile_enabled = false
+    profile.is_search_visible = false
+    mockedFetchSpecialistProfile.mockResolvedValue(profile)
+    renderView()
+    expect(await screen.findByText('Сторінка не опублікована')).toBeInTheDocument()
+    expect(screen.getByText('5 з 6')).toBeInTheDocument()
+    expect(screen.getByText('Заповніть обов’язкові дані, щоб опублікувати профіль.')).toBeInTheDocument()
+    expect(screen.queryByText('Профіль опубліковано. Наразі немає вільного часу для запису.')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Показувати мою сторінку в пошуку')).toBeDisabled()
+  })
+
+  it('preserves pending unpublication and normalizes the saved fully booked response', async () => {
+    const profile = makeProfileWithSingleMissingReadinessItem('first_contact', 'Перший контакт', {
+      reason: 'no_future_slots',
+    })
+    profile.public_booking_mode = 'direct_booking'
+    mockedFetchSpecialistProfile.mockResolvedValue(profile)
+    mockedUpdateSpecialistProfile.mockResolvedValue({ ...profile, public_profile_enabled: false, is_search_visible: false })
+    renderView()
+    await fireEvent.click(await screen.findByRole('button', { name: 'Зняти з публікації' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Зняти сторінку з публікації?' })
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Зняти з публікації' }))
+    expect(screen.getByText('Сторінку буде знято з публікації після збереження')).toBeInTheDocument()
+    expect(screen.getByText('До збереження сторінка ще доступна за прямим посиланням.')).toBeInTheDocument()
+    expect(screen.getByText('Показ у пошуку буде вимкнено після збереження.')).toBeInTheDocument()
+    await fireEvent.click(await screen.findByRole('button', { name: 'Зберегти зміни' }))
+    expect(await screen.findByText('Сторінка не опублікована')).toBeInTheDocument()
+    expect(screen.queryByText('Профіль опубліковано. Наразі немає вільного часу для запису.')).not.toBeInTheDocument()
+  })
+
+  it('does not describe another mandatory failure as temporary exhaustion', async () => {
+    mockedFetchSpecialistProfile.mockResolvedValue(makeProfileWithSingleMissingReadinessItem('topics', 'Спеціалізації'))
+    renderView()
+    expect(await screen.findByText('Профіль опубліковано. Перевірте незаповнені обов’язкові дані перед збереженням.')).toBeInTheDocument()
+    expect(screen.queryByText('Профіль опубліковано. Наразі немає вільного часу для запису.')).not.toBeInTheDocument()
+    expect(screen.getByText('Клієнти можуть знайти сторінку через пошук спеціалістів.')).toBeInTheDocument()
+  })
+
   it('keeps unpublish and search disable available for a published incomplete profile', async () => {
     const profile = makeProfileWithSingleMissingReadinessItem('first_contact', 'Запис або запит')
     mockedFetchSpecialistProfile.mockResolvedValue(profile)
