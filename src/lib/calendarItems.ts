@@ -107,7 +107,7 @@ export type CalendarItem = {
 
 export const SESSION_STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Чернетка',
-  SCHEDULED: 'Чекає підтвердження',
+  SCHEDULED: 'Очікує підтвердження',
   CONFIRMED: 'Підтверджено',
   COMPLETED: 'Завершено',
   CANCELLED: 'Скасовано',

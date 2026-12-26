@@ -325,7 +325,7 @@
             <div class="session-time">
               {{ formatDateTime(event.starts_at) }} · {{ eventModeLabel(event.mode) }}
             </div>
-            <div class="muted">Статус: {{ statusLabel(event.state) }}</div>
+            <div class="muted">Статус: {{ groupEventStatusLabel(event.state) }}</div>
           </div>
           <RouterLink class="btn btn--ghost btn--sm" :to="`/client/group-events/${event.id}`">
             Деталі
@@ -593,7 +593,7 @@ const viewedSpecialistPreview = computed(() => viewedSpecialists.value.slice(0, 
 const pastPreview = computed(() => past.value.slice(0, 3))
 
 const statusMap: Record<string, string> = {
-  SCHEDULED: 'Заплановано',
+  SCHEDULED: 'Очікує підтвердження',
   CONFIRMED: 'Підтверджено',
   COMPLETED: 'Завершено',
   CANCELLED: 'Скасовано',
@@ -601,7 +601,7 @@ const statusMap: Record<string, string> = {
   DRAFT: 'Чернетка',
 }
 
-const statusLabel = (status: string) => statusMap[status] || status
+const groupEventStatusLabel = (status: string) => status === 'SCHEDULED' ? 'Заплановано' : statusMap[status] || status
 
 const sessionStatusLabel = (session: Session) => {
   if (isSessionInProgress(session)) return 'В процесі'

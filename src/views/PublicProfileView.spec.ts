@@ -3127,6 +3127,40 @@ describe('PublicProfileView', () => {
     expect(screen.queryByRole('heading', { name: 'Запит на сесію' })).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['v1', 'SCHEDULED'], ['v2', 'SCHEDULED'], ['v1', 'CONFIRMED'], ['v2', 'CONFIRMED'],
+  ] as const)('keeps booking toast and success modal aligned with returned %s/%s status', async (ui, status) => {
+    applyUiVersion(ui)
+    mockAuth.accessToken = 'token'
+    mockAuth.me = { user: { id: 7, roles: ['CLIENT'] } }
+    mockCommonPublicData()
+    mockedFetchChatThreads.mockResolvedValue([])
+    mockedFetchInquiryState.mockResolvedValue(buildInquiryState())
+    mockBookingPageDataWithSingleSlot()
+    mockedApiPost.mockResolvedValue({ id: 901, status })
+    const view = renderView()
+    try {
+      await fireEvent.click(await screen.findByRole('button', { name: slotActionName }))
+      await clickClientBookingConfirmButton()
+      const title = status === 'SCHEDULED' ? 'Запит на консультацію надіслано' : 'Консультацію підтверджено'
+      const message = status === 'SCHEDULED'
+        ? 'Запит на консультацію надіслано. Очікуйте підтвердження спеціаліста.'
+        : 'Сесію підтверджено.'
+      const heading = await screen.findByRole('heading', { name: title })
+      const modal = heading.closest('.setting-modal__content') as HTMLElement
+      expect(within(modal).getByText(message)).toBeInTheDocument()
+      expect(mockToast.success).toHaveBeenCalledWith(message)
+      expect(within(modal).getByText('• Натискання на вільне вікно не списує оплату автоматично.')).toBeInTheDocument()
+      if (status === 'CONFIRMED') {
+        expect(within(modal).queryByText(/Очікуйте підтвердження спеціаліста/)).not.toBeInTheDocument()
+      }
+      expect(mockedApiPost.mock.calls.filter(call => call[0] === '/booking/sessions/')).toHaveLength(1)
+    } finally {
+      view.unmount()
+      applyUiVersion('v1')
+    }
+  })
+
   it('prevents an unverified client from starting a direct booking without touching guest flow', async () => {
     mockAuth.accessToken = 'token'
     mockAuth.me = { user: { id: 7, roles: ['CLIENT'], email_verification_state: 'unverified' } }

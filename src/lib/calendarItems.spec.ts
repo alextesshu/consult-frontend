@@ -74,6 +74,15 @@ function external(partial: Partial<ExternalSessionRecord> & { id: number }): Ext
 const byKey = (items: ReturnType<typeof buildCalendarItems>) => new Map(items.map((item) => [item.key, item]))
 
 describe('buildCalendarItems', () => {
+  it.each([
+    ['SCHEDULED', 'Очікує підтвердження'],
+    ['CONFIRMED', 'Підтверджено'],
+    ['COMPLETED', 'Завершено'],
+  ])('uses the session-specific %s lifecycle label', (status, label) => {
+    const items = buildCalendarItems({ sessions: [session({ id: 901, status })] }, RANGE, NOW)
+    expect(items[0]?.statusLabel).toBe(label)
+  })
+
   it('deduplicates a session present in both APIs and keeps the richer list row', () => {
     const items = buildCalendarItems(
       {

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
+import { applyUiVersion } from '../lib/uiVersion'
 import {
   apiGet,
   apiPatch,
@@ -13,11 +15,11 @@ import {
 } from '../lib/api'
 import ClientSessionDetailView from './ClientSessionDetailView.vue'
 
-const mockRoute = {
+const mockRoute = reactive({
   params: {
     id: '55',
   },
-}
+})
 
 const mockRouter = {
   push: vi.fn(),
@@ -132,6 +134,137 @@ describe('ClientSessionDetailView', () => {
     mockedMarkSessionPaymentProofPaid.mockReset()
     mockedRequestSessionPaymentProofClarification.mockReset()
     mockedUploadSessionPaymentProof.mockReset()
+  })
+
+  it.each(['v1', 'v2'] as const)('gates the complete reschedule panel by lifecycle in %s', async ui => {
+    applyUiVersion(ui)
+    mockedFetchPublicSpecialistProfile.mockResolvedValue(makePublicProfile({ public_booking_mode: 'request_only', public_direct_booking_enabled: false }))
+    try {
+      for (const status of ['SCHEDULED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW']) {
+        mockedApiGet.mockImplementation(async url => {
+          if (url === '/booking/sessions/55/') return makeSession(status)
+          if (url === '/booking/slots/') return []
+          if (url === '/booking/sessions/55/reschedule-suggestions/') return { suggestions: [] }
+          throw new Error(`Unexpected GET ${url}`)
+        })
+        const view = renderView()
+        await screen.findByRole('heading', { name: status === 'SCHEDULED' ? 'Очікує підтвердження' : status === 'CONFIRMED' ? 'Підтверджено' : status === 'COMPLETED' ? 'Завершено' : status === 'CANCELLED' ? 'Скасовано' : 'Не відбулося' })
+        expect(Boolean(screen.queryByRole('heading', { name: 'Обрати новий слот' }))).toBe(['SCHEDULED', 'CONFIRMED'].includes(status))
+        if (status === 'COMPLETED') expect(screen.getByRole('link', { name: 'Записатися повторно' })).toHaveAttribute('href', '/s/olena')
+        view.unmount()
+      }
+    } finally {
+      applyUiVersion('v1')
+    }
+  })
+
+  it.each(['COMPLETED', 'CANCELLED', 'NO_SHOW'])('clears stale selection and rejects retained UI actions after %s', async terminal => {
+    let status = 'SCHEDULED'
+    mockedFetchPublicSpecialistProfile.mockResolvedValue(makePublicProfile({ public_booking_mode: 'request_only', public_direct_booking_enabled: false }))
+    mockedApiGet.mockImplementation(async url => {
+      if (url === '/booking/sessions/55/') return makeSession(status)
+      if (url === '/booking/slots/') return [{ id: 101, start_at: '2099-06-16T10:00:00Z', end_at: '2099-06-16T10:50:00Z' }]
+      if (url === '/booking/sessions/55/reschedule-suggestions/') return { suggestions: [{ slot_id: 101, start_at: '2099-06-16T10:00:00Z', end_at: '2099-06-16T10:50:00Z', label: 'Suggested', reason_tag: 'nearest_available' }] }
+      throw new Error(`Unexpected GET ${url}`)
+    })
+    mockedApiPatch.mockImplementation(async () => { status = terminal; return {} })
+    renderView()
+    const direct = await screen.findByRole('button', { name: 'Перенести сюди' })
+    await fireEvent.click(screen.getByRole('button', { name: /Найближче доступне вікно/ }))
+    const selected = screen.getByRole('button', { name: 'Перенести на обраний варіант' })
+    await fireEvent.click(screen.getByRole('button', { name: 'Скасувати сесію' }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Обрати новий слот' })).not.toBeInTheDocument())
+    await fireEvent.click(direct)
+    await fireEvent.click(selected)
+    expect(mockedApiPost).not.toHaveBeenCalled()
+    expect(mockedApiPatch).toHaveBeenCalledTimes(1)
+    expect(mockedApiPatch).toHaveBeenCalledWith('/booking/sessions/55/cancel/')
+  })
+
+  it('ignores late rescheduling data after a terminal refresh', async () => {
+    let status = 'CONFIRMED'
+    let finishSlots!: (value: unknown) => void
+    let finishSuggestions!: (value: unknown) => void
+    mockedApiGet.mockImplementation(async url => {
+      if (url === '/booking/sessions/55/') return makeSession(status)
+      if (url === '/booking/slots/') return new Promise(resolve => { finishSlots = resolve })
+      if (url === '/booking/sessions/55/reschedule-suggestions/') return new Promise(resolve => { finishSuggestions = resolve })
+      throw new Error(`Unexpected GET ${url}`)
+    })
+    mockedApiPatch.mockImplementation(async () => { status = 'COMPLETED'; return {} })
+    renderView()
+    await waitFor(() => expect(finishSuggestions).toBeTypeOf('function'))
+    await fireEvent.click(screen.getByRole('button', { name: 'Скасувати сесію' }))
+    await screen.findByRole('heading', { name: 'Завершено' })
+    finishSlots([{ id: 101, start_at: '2099-06-16T10:00:00Z', end_at: '2099-06-16T10:50:00Z' }])
+    finishSuggestions({ suggestions: [{ slot_id: 101, label: 'Stale' }] })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(screen.queryByRole('heading', { name: 'Обрати новий слот' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Stale')).not.toBeInTheDocument()
+    expect(mockedApiPost).not.toHaveBeenCalled()
+  })
+
+  it('does not cancel either session when route changes during the existing create/cancel flow', async () => {
+    let finishCreation!: (value: unknown) => void
+    mockedApiGet.mockImplementation(async url => {
+      if (url === '/booking/sessions/55/') return makeSession('SCHEDULED')
+      if (url === '/booking/sessions/56/') return makeSession('COMPLETED', { id: 56 })
+      if (url === '/booking/slots/') return [{ id: 101, start_at: '2099-06-16T10:00:00Z', end_at: '2099-06-16T10:50:00Z' }]
+      if (url === '/booking/sessions/55/reschedule-suggestions/') return { suggestions: [] }
+      throw new Error(`Unexpected GET ${url}`)
+    })
+    mockedApiPost.mockImplementation(async () => new Promise(resolve => { finishCreation = resolve }))
+    renderView()
+    await fireEvent.click(await screen.findByRole('button', { name: 'Перенести сюди' }))
+    expect(mockedApiPost).toHaveBeenCalledTimes(1)
+    mockRoute.params.id = '56'
+    await screen.findByRole('heading', { name: 'Завершено' })
+    finishCreation({ id: 99, status: 'SCHEDULED' })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(mockedApiPatch).not.toHaveBeenCalled()
+    expect(mockRouter.push).not.toHaveBeenCalled()
+  })
+
+  it('ignores old slots and suggestions after navigating to another active session', async () => {
+    let finishSlots!: (value: unknown) => void
+    let finishSuggestions!: (value: unknown) => void
+    const slot = (id: number) => ({ id, start_at: '2099-06-16T10:00:00Z', end_at: '2099-06-16T10:50:00Z' })
+    const suggestion = (id: number) => ({ slot_id: id, start_at: '2099-06-16T10:00:00Z', end_at: '2099-06-16T10:50:00Z', label: 'Suggested', reason_tag: 'nearest_available' })
+    mockedApiGet.mockImplementation(async url => {
+      if (url === '/booking/sessions/55/') return makeSession('SCHEDULED')
+      if (url === '/booking/sessions/56/') return makeSession('SCHEDULED', { id: 56 })
+      if (url === '/booking/slots/') return mockRoute.params.id === '55' ? new Promise(resolve => { finishSlots = resolve }) : [slot(202)]
+      if (url === '/booking/sessions/55/reschedule-suggestions/') return new Promise(resolve => { finishSuggestions = resolve })
+      if (url === '/booking/sessions/56/reschedule-suggestions/') return { suggestions: [suggestion(202)] }
+      throw new Error(`Unexpected GET ${url}`)
+    })
+    renderView()
+    await waitFor(() => expect(finishSuggestions).toBeTypeOf('function'))
+    mockRoute.params.id = '56'
+    await screen.findByRole('button', { name: 'Перенести сюди' })
+    finishSlots([slot(101)])
+    finishSuggestions({ suggestions: [suggestion(101)] })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    await fireEvent.click(screen.getByRole('button', { name: /Найближче доступне вікно/ }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Перенести на обраний варіант' }))
+    await waitFor(() => expect(mockedApiPost).toHaveBeenCalledWith('/booking/sessions/', expect.objectContaining({ slot_id: 202 })))
+    expect(mockedApiPost).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not let a late detail response replace a newer route', async () => {
+    let finishOld!: (value: unknown) => void
+    mockedApiGet.mockImplementation(async url => {
+      if (url === '/booking/sessions/55/') return new Promise(resolve => { finishOld = resolve })
+      if (url === '/booking/sessions/56/') return makeSession('COMPLETED', { id: 56, specialist_public_slug: 'new-specialist' })
+      throw new Error(`Unexpected GET ${url}`)
+    })
+    renderView()
+    mockRoute.params.id = '56'
+    await screen.findByRole('heading', { name: 'Завершено' })
+    finishOld(makeSession('SCHEDULED'))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(screen.getByRole('link', { name: 'Записатися повторно' })).toHaveAttribute('href', '/s/new-specialist')
+    expect(screen.queryByRole('heading', { name: 'Обрати новий слот' })).not.toBeInTheDocument()
   })
 
   it('shows confirmed-session guidance and request-based reschedule copy', async () => {
@@ -407,11 +540,7 @@ describe('ClientSessionDetailView', () => {
       '/s/olena'
     )
     expect(screen.getByText('Завершено')).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Перенесення доступне лише для активних сесій зі статусом "Заплановано" або "Підтверджено".'
-      )
-    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Обрати новий слот' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Скасувати сесію' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Перенести на обраний варіант' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Перенести сюди' })).not.toBeInTheDocument()
@@ -430,11 +559,7 @@ describe('ClientSessionDetailView', () => {
       '/s/olena#slots'
     )
     expect(screen.getByText('Скасовано')).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Перенесення доступне лише для активних сесій зі статусом "Заплановано" або "Підтверджено".'
-      )
-    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Обрати новий слот' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Скасувати сесію' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Перенести на обраний варіант' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Перенести сюди' })).not.toBeInTheDocument()

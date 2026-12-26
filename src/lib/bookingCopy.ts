@@ -1,7 +1,7 @@
 import { getApiErrorMessage } from './errors'
 
 export const BOOKING_SUCCESS_MESSAGES = {
-  sessionBooked: 'Сесію заброньовано. Перевірте статус у кабінеті.',
+  sessionRequested: 'Запит на консультацію надіслано. Очікуйте підтвердження спеціаліста.',
   sessionConfirmed: 'Сесію підтверджено.',
   sessionCompleted: 'Сесію завершено.',
   sessionCancelled: 'Сесію скасовано.',
@@ -13,6 +13,22 @@ export const BOOKING_SUCCESS_MESSAGES = {
   noteSaved: 'Нотатку збережено.',
   workbookSaved: 'Приватний зошит збережено.',
 } as const
+
+export function getSessionBookingSuccessCopy(status?: string | null) {
+  if (status === 'SCHEDULED') {
+    return {
+      title: 'Запит на консультацію надіслано',
+      message: BOOKING_SUCCESS_MESSAGES.sessionRequested,
+    }
+  }
+  if (status === 'CONFIRMED') {
+    return { title: 'Консультацію підтверджено', message: BOOKING_SUCCESS_MESSAGES.sessionConfirmed }
+  }
+  return {
+    title: 'Статус консультації',
+    message: 'Перевірте поточний статус і деталі консультації у кабінеті клієнта.',
+  }
+}
 
 export const BOOKING_ERROR_FALLBACKS = {
   loadSession: 'Не вдалося завантажити сесію.',

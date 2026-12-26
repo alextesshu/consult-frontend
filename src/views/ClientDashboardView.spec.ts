@@ -103,8 +103,18 @@ describe('ClientDashboardView', () => {
 
     expect(await screen.findByRole('heading', { name: 'Найближча сесія' })).toBeInTheDocument()
     expect(within(hero).getByText('Спеціаліст: Іван')).toBeInTheDocument()
-    expect(within(hero).getByText('Заплановано', { selector: '.status-pill' })).toBeInTheDocument()
+    expect(within(hero).getByText('Очікує підтвердження', { selector: '.status-pill' })).toBeInTheDocument()
     expect(within(hero).getByRole('link', { name: 'Деталі сесії' })).toHaveAttribute('href', '/client/sessions/201')
+  })
+
+  it('distinguishes a session awaiting confirmation from a scheduled group event', async () => {
+    mockDashboard({
+      upcoming: [session({ status: 'SCHEDULED' })],
+      groups: [{ id: 991, state: 'SCHEDULED', mode: 'GROUP', starts_at: '2099-06-15T10:00:00Z', ends_at: '2099-06-15T11:00:00Z' }],
+    })
+    renderView()
+    expect((await screen.findAllByText('Очікує підтвердження')).length).toBeGreaterThan(0)
+    expect(await screen.findByText('Статус: Заплановано')).toBeInTheDocument()
   })
 
   it('uses an OPEN inquiry as the hero and routes to its canonical inquiry page', async () => {
