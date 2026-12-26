@@ -754,7 +754,7 @@ describe('TherapistSessionDetailView', () => {
     expect(screen.queryByText('Сесія спеціаліста')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Деталі сесії' })).toBeInTheDocument()
     expect(
-      screen.getByText(`${formatSessionDateTime(sessionDetail.slot_start_at as string)} · Test Client · Заплановано`)
+      screen.getByText(`${formatSessionDateTime(sessionDetail.slot_start_at as string)} · Test Client · Очікує підтвердження`)
     ).toBeInTheDocument()
     expect(within(workspace).getByRole('heading', { name: 'Підготовка до сесії' })).toBeInTheDocument()
     expect(within(workspace).queryByRole('heading', { name: 'Стан після сесії' })).not.toBeInTheDocument()

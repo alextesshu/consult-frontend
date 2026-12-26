@@ -42,6 +42,14 @@ const mockedApiPost = vi.mocked(apiPost)
 const mockedApiPut = vi.mocked(apiPut)
 
 describe('specialistSessions helpers', () => {
+  it.each([
+    ['SCHEDULED', 'Очікує підтвердження'],
+    ['CONFIRMED', 'Підтверджено'],
+    ['COMPLETED', 'Завершено'],
+  ])('labels session lifecycle %s without changing confirmation semantics', (status, label) => {
+    expect(statusLabel({ status, slot_start_at: '2099-06-15T10:00:00Z', slot_end_at: '2099-06-15T10:50:00Z' })).toBe(label)
+  })
+
   beforeEach(() => {
     mockedApiGet.mockReset()
     mockedApiPatch.mockReset()

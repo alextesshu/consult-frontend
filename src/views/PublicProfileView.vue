@@ -1018,14 +1018,14 @@
       <div class="setting-modal__backdrop" @click="closeBookingModal"></div>
       <div class="setting-modal__content">
         <div class="setting-modal__header">
-          <h3>Запит на час надіслано</h3>
+          <h3>{{ lastBookingCopy.title }}</h3>
           <button class="btn btn--ghost btn--sm" type="button" @click="closeBookingModal">
             Закрити
           </button>
         </div>
         <div class="setting-modal__body">
           <div class="booking-confirm">
-            Спеціаліст має підтвердити цей час. Це ще не підтверджена сесія, після рішення статус оновиться у вашому кабінеті.
+            {{ lastBookingCopy.message }}
           </div>
           <div v-if="lastBookedSlot" class="booking-slot">
             <div class="muted">Дата і час сесії</div>
@@ -1036,8 +1036,8 @@
             <div class="booking-next__title">Що далі</div>
             <div class="booking-next__item">• Натискання на вільне вікно не списує оплату автоматично.</div>
             <div class="booking-next__item">• Перевіряйте статус і деталі у кабінеті клієнта.</div>
-            <div class="booking-next__item">• Після підтвердження сесії сервіс нагадає про зустріч.</div>
-            <div class="booking-next__item">• Якщо плани зміняться, ви можете перенести або скасувати запит у деталях сесії.</div>
+            <div v-if="lastBookedStatus === 'SCHEDULED'" class="booking-next__item">• Після підтвердження сесії сервіс нагадає про зустріч.</div>
+            <div class="booking-next__item">• Якщо плани зміняться, перегляньте доступні дії у деталях консультації.</div>
           </div>
         </div>
         <div class="setting-modal__footer">
@@ -1098,11 +1098,11 @@ import {
 } from '../lib/publicMetadata'
 import {
   BOOKING_ERROR_FALLBACKS,
-  BOOKING_SUCCESS_MESSAGES,
   BOOKING_UI_MESSAGES,
   getBookingErrorCode,
   getBookingErrorMessage,
   getBookingErrorReasonCode,
+  getSessionBookingSuccessCopy,
 } from '../lib/bookingCopy'
 import { getInquiryActionErrorMessage, mapInquiryStateToUi } from '../lib/inquiryCopy'
 import {
@@ -1413,6 +1413,8 @@ const showClientBookingConfirmModal = ref(false)
 const clientBookingConfirmSlotId = ref<number | null>(null)
 const showBookingModal = ref(false)
 const lastBookedSlot = ref<PublicSlot | null>(null)
+const lastBookedStatus = ref<string | null>(null)
+const lastBookingCopy = computed(() => getSessionBookingSuccessCopy(lastBookedStatus.value))
 const showGuestBookingModal = ref(false)
 const requestIntentConsumedFor = ref('')
 const requestIntentOpeningFor = ref('')
@@ -4745,10 +4747,11 @@ async function bookSlot(slotId: number): Promise<boolean> {
     if (resolvedSessionFormat.value) {
       payload.session_format = resolvedSessionFormat.value
     }
-    await apiPost('/booking/sessions/', payload)
+    const created = await apiPost<{ status?: string }>('/booking/sessions/', payload)
     clearClientAcquisitionContext()
     productAnalytics.capture('client_booking_succeeded', { contact_mode: 'direct_booking' })
-    bookingSuccess.value = BOOKING_SUCCESS_MESSAGES.sessionBooked
+    lastBookedStatus.value = created?.status || null
+    bookingSuccess.value = lastBookingCopy.value.message
     toast.success(bookingSuccess.value)
     lastBookedSlot.value = bookedSlot
     showBookingModal.value = true

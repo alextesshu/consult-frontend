@@ -63,7 +63,7 @@ export type SpecialistRecurringSummary = {
 }
 
 const statusMap: Record<string, string> = {
-  SCHEDULED: 'Заплановано',
+  SCHEDULED: 'Очікує підтвердження',
   CONFIRMED: 'Підтверджено',
   COMPLETED: 'Завершено',
   CANCELLED: 'Скасовано',

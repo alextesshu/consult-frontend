@@ -148,7 +148,7 @@
       />
     </section>
 
-    <section v-if="session" class="panel">
+    <section v-if="session && showRescheduling" class="panel">
       <div class="panel__header">
         <div>
           <div class="badge badge--soft">Перенесення</div>
@@ -297,7 +297,33 @@ const meetingLinkRequestSending = ref(false)
 const meetingLinkRequestSent = ref(false)
 const recoveryState = ref<PublicBookingRecoveryState | null>(null)
 let recoveryRequestVersion = 0
+let sessionRequestVersion = 0
+let rescheduleVersion = 0
+const disposed = ref(false)
 const canReschedule = (status: string) => status === 'SCHEDULED' || status === 'CONFIRMED'
+const showRescheduling = computed(() => Boolean(
+  !disposed.value && !loading.value && session.value && session.value.id === sessionId.value && canReschedule(session.value.status)
+))
+
+function clearReschedulingState() {
+  rescheduleVersion += 1
+  availableSlots.value = []
+  rescheduleSuggestions.value = []
+  selectedSuggestionSlotId.value = null
+  slotsLoading.value = false
+  suggestionsLoading.value = false
+}
+
+function isCurrentRescheduleContext(id: number, version: number) {
+  return showRescheduling.value && session.value?.id === id && rescheduleVersion === version
+}
+
+function hasRescheduleSlot(slotId: number) {
+  return availableSlots.value.some(slot => slot.id === slotId) ||
+    rescheduleSuggestions.value.some(slot => slot.slot_id === slotId)
+}
+
+watch([() => session.value?.id, () => session.value?.status], clearReschedulingState, { flush: 'sync' })
 
 function normalizeSessionFormat(detail: SessionDetail | null): SessionFormat {
   if (!detail) return 'online'
@@ -427,7 +453,7 @@ const rescheduleGuidance = computed(() => {
   if (session.value.status === 'SCHEDULED') {
     return 'Для непідтвердженої сесії перенесення виконується одразу: новий слот бронюється, а поточний запис скасовується автоматично.'
   }
-  return 'Перенесення доступне лише для активних сесій зі статусом "Заплановано" або "Підтверджено".'
+  return 'Перенесення доступне лише для активних сесій зі статусом "Очікує підтвердження" або "Підтверджено".'
 })
 
 watch(error, (value) => {
@@ -437,7 +463,7 @@ watch(error, (value) => {
 })
 
 const statusMap: Record<string, string> = {
-  SCHEDULED: 'Заплановано',
+  SCHEDULED: 'Очікує підтвердження',
   CONFIRMED: 'Підтверджено',
   COMPLETED: 'Завершено',
   CANCELLED: 'Скасовано',
@@ -537,19 +563,26 @@ function isSessionInProgress(detail: SessionDetail) {
 }
 
 async function loadSession() {
-  if (!sessionId.value) return
+  const id = sessionId.value
+  const version = ++sessionRequestVersion
+  if (!id || disposed.value) return false
   loading.value = true
   error.value = ''
   try {
-    const resp = await apiGet<SessionDetail>(`/booking/sessions/${sessionId.value}/`)
+    const resp = await apiGet<SessionDetail>(`/booking/sessions/${id}/`)
+    if (disposed.value || version !== sessionRequestVersion || id !== sessionId.value) return false
     session.value = resp
     if (meetingUrl.value) {
       meetingLinkRequestSent.value = false
     }
+    return true
   } catch (err: any) {
-    error.value = getBookingErrorMessage(err, BOOKING_ERROR_FALLBACKS.loadSession)
+    if (!disposed.value && version === sessionRequestVersion) {
+      error.value = getBookingErrorMessage(err, BOOKING_ERROR_FALLBACKS.loadSession)
+    }
+    return false
   } finally {
-    loading.value = false
+    if (version === sessionRequestVersion) loading.value = false
   }
 }
 
@@ -610,32 +643,36 @@ async function loadRecovery() {
 }
 
 async function loadSlots() {
-  if (!session.value) return
+  if (!session.value || !showRescheduling.value) return
+  const id = session.value.id
+  const version = rescheduleVersion
   slotsLoading.value = true
   try {
     const resp = await apiGet<PublicSlot[]>('/booking/slots/', {
       params: { therapist_id: session.value.specialist_id, date_from: new Date().toISOString().slice(0, 10) },
     })
-    availableSlots.value = (resp || []).filter((slot) => slot.id)
+    if (isCurrentRescheduleContext(id, version)) availableSlots.value = (resp || []).filter((slot) => slot.id)
   } catch {
-    availableSlots.value = []
+    if (isCurrentRescheduleContext(id, version)) availableSlots.value = []
   } finally {
-    slotsLoading.value = false
+    if (isCurrentRescheduleContext(id, version)) slotsLoading.value = false
   }
 }
 
 async function loadRescheduleSuggestions() {
-  if (!session.value) return
+  if (!session.value || !showRescheduling.value) return
+  const id = session.value.id
+  const version = rescheduleVersion
   suggestionsLoading.value = true
   try {
     const resp = await apiGet<{ suggestions?: RescheduleSuggestion[] }>(
       `/booking/sessions/${session.value.id}/reschedule-suggestions/`
     )
-    rescheduleSuggestions.value = resp?.suggestions || []
+    if (isCurrentRescheduleContext(id, version)) rescheduleSuggestions.value = resp?.suggestions || []
   } catch {
-    rescheduleSuggestions.value = []
+    if (isCurrentRescheduleContext(id, version)) rescheduleSuggestions.value = []
   } finally {
-    suggestionsLoading.value = false
+    if (isCurrentRescheduleContext(id, version)) suggestionsLoading.value = false
   }
 }
 
@@ -668,7 +705,10 @@ async function cancelSession() {
 }
 
 async function rescheduleTo(slotId: number) {
-  if (!session.value) return
+  if (!session.value || !showRescheduling.value || session.value.status !== 'SCHEDULED' ||
+    actionLoading.value || !hasRescheduleSlot(slotId)) return
+  const id = session.value.id
+  const version = rescheduleVersion
   actionLoading.value = true
   error.value = ''
   try {
@@ -677,40 +717,47 @@ async function rescheduleTo(slotId: number) {
       session_format: sessionFormat.value,
     }
     await apiPost('/booking/sessions/', payload)
-    await apiPatch(`/booking/sessions/${session.value.id}/cancel/`)
+    if (!isCurrentRescheduleContext(id, version) || session.value?.status !== 'SCHEDULED') return
+    await apiPatch(`/booking/sessions/${id}/cancel/`)
+    if (!isCurrentRescheduleContext(id, version)) return
     toast.success(BOOKING_SUCCESS_MESSAGES.sessionRescheduled)
     await loadSession()
-    router.push('/client')
+    if (!disposed.value && sessionId.value === id) router.push('/client')
   } catch (err: any) {
-    error.value = getBookingErrorMessage(err, BOOKING_ERROR_FALLBACKS.rescheduleSession)
+    if (isCurrentRescheduleContext(id, version)) error.value = getBookingErrorMessage(err, BOOKING_ERROR_FALLBACKS.rescheduleSession)
   } finally {
     actionLoading.value = false
   }
 }
 
 async function requestReschedule(slotId: number) {
-  if (!session.value) return
+  if (!session.value || !showRescheduling.value || session.value.status !== 'CONFIRMED' ||
+    rescheduleBlockedByStartedSession.value || actionLoading.value || !hasRescheduleSlot(slotId)) return
+  const id = session.value.id
+  const version = rescheduleVersion
   actionLoading.value = true
   error.value = ''
   try {
-    await apiPost(`/booking/sessions/${session.value.id}/reschedule-request/`, {
+    await apiPost(`/booking/sessions/${id}/reschedule-request/`, {
       slot_id: slotId,
     })
+    if (!isCurrentRescheduleContext(id, version)) return
     toast.success(BOOKING_SUCCESS_MESSAGES.rescheduleRequestSent)
     router.push('/client')
   } catch (err: any) {
-    error.value = getBookingErrorMessage(err, BOOKING_ERROR_FALLBACKS.sendRescheduleRequest)
+    if (isCurrentRescheduleContext(id, version)) error.value = getBookingErrorMessage(err, BOOKING_ERROR_FALLBACKS.sendRescheduleRequest)
   } finally {
     actionLoading.value = false
   }
 }
 
 function selectSuggestedSlot(slotId: number) {
+  if (!showRescheduling.value || actionLoading.value || !rescheduleSuggestions.value.some(slot => slot.slot_id === slotId)) return
   selectedSuggestionSlotId.value = slotId
 }
 
 async function applySelectedSuggestion() {
-  if (!session.value || !selectedSuggestionSlotId.value) return
+  if (!session.value || !showRescheduling.value || !selectedSuggestionSlotId.value) return
   if (session.value.status === 'CONFIRMED') {
     await requestReschedule(selectedSuggestionSlotId.value)
     return
@@ -719,17 +766,20 @@ async function applySelectedSuggestion() {
 }
 
 onMounted(async () => {
-  await loadSession()
-  await loadSessionRelatedData()
+  if (await loadSession()) await loadSessionRelatedData()
 })
 
 watch(sessionId, async () => {
   recoveryRequestVersion += 1
-  await loadSession()
-  await loadSessionRelatedData()
-})
+  clearReschedulingState()
+  session.value = null
+  if (await loadSession()) await loadSessionRelatedData()
+}, { flush: 'sync' })
 
 onBeforeUnmount(() => {
+  disposed.value = true
+  sessionRequestVersion += 1
+  clearReschedulingState()
   recoveryRequestVersion += 1
 })
 </script>

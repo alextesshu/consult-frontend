@@ -456,7 +456,7 @@ describe('CalendarV2 3a authenticated isolation', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Synthetic B' })).toBeInTheDocument()
     expect(screen.queryAllByText('Synthetic A')).toHaveLength(0)
     await fireEvent.click(screen.getByRole('tab', { name: 'Робочий день' }))
-    expect(await screen.findAllByRole('link', { name: /Synthetic B, Чекає підтвердження/ })).toHaveLength(2)
+    expect(await screen.findAllByRole('link', { name: /Synthetic B, Очікує підтвердження/ })).toHaveLength(2)
     expect(screen.queryAllByText('Synthetic A')).toHaveLength(0)
   })
 

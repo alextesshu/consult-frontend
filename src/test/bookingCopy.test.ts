@@ -3,9 +3,21 @@ import {
   BOOKING_RESCHEDULE_SUGGESTION_REASON_LABELS,
   getBookingErrorMessage,
   getSuggestionReasonLabel,
+  getSessionBookingSuccessCopy,
 } from '../lib/bookingCopy'
 
 describe('booking copy helpers', () => {
+  it.each([
+    ['SCHEDULED', 'Запит на консультацію надіслано', 'Запит на консультацію надіслано. Очікуйте підтвердження спеціаліста.'],
+    ['CONFIRMED', 'Консультацію підтверджено', 'Сесію підтверджено.'],
+  ])('uses the returned %s lifecycle status for booking success', (status, title, message) => {
+    expect(getSessionBookingSuccessCopy(status)).toEqual({ title, message })
+  })
+
+  it.each([undefined, null, '', 'UNKNOWN'])('does not invent confirmation for a missing or unknown status (%s)', status => {
+    expect(getSessionBookingSuccessCopy(status).message).toBe('Перевірте поточний статус і деталі консультації у кабінеті клієнта.')
+  })
+
   it('returns humanized labels for known suggestion reason tags', () => {
     for (const [reasonTag, label] of Object.entries(BOOKING_RESCHEDULE_SUGGESTION_REASON_LABELS)) {
       expect(getSuggestionReasonLabel(reasonTag)).toBe(label)
