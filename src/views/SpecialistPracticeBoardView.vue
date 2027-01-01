@@ -8,7 +8,7 @@
           Наступні кроки, нагадування й задачі по клієнтах та сесіях — в одному місці.
         </p>
       </div>
-      <button class="btn" type="button" @click="handlePrimaryAction">
+      <button v-if="hasCurrentBoard ? canWriteCurrentBoard : canCreateBoard" class="btn" type="button" @click="handlePrimaryAction">
         {{ primaryActionLabel }}
       </button>
     </header>
@@ -20,21 +20,23 @@
           <h2 class="panel__title">{{ currentBoardDisplayTitle }}</h2>
         </div>
         <div class="practice-board__boards-actions">
-          <button class="btn btn--ghost btn--sm" type="button" @click="toggleRenameBoardForm" :disabled="!currentBoardId">
+          <button v-if="canWriteCurrentBoard" class="btn btn--ghost btn--sm" type="button" @click="toggleRenameBoardForm">
             {{ showRenameBoardForm ? 'Скасувати' : 'Редагувати назву' }}
           </button>
-          <button class="btn btn--ghost btn--sm" type="button" @click="toggleCreateBoardForm">
+          <button v-if="canCreateBoard" class="btn btn--ghost btn--sm" type="button" @click="toggleCreateBoardForm">
             {{ showCreateBoardForm ? 'Скасувати' : 'Створити список' }}
           </button>
         </div>
       </div>
 
-      <div v-if="boards.length > 1" class="practice-board__switcher" role="tablist" aria-label="Вибір списку">
+      <div v-if="boards.length > 1" class="practice-board__switcher" role="group" aria-label="Вибір списку">
         <button
           v-for="board in boards"
           :key="board.id"
           class="btn btn--ghost btn--sm practice-board__board-chip"
           :class="{ 'practice-board__board-chip--active': String(board.id) === currentBoardId }"
+          :aria-pressed="String(board.id) === currentBoardId"
+          :disabled="writePending"
           type="button"
           @click="selectBoard(board.id)"
         >
@@ -42,7 +44,7 @@
         </button>
       </div>
 
-      <form v-if="showRenameBoardForm && currentBoard" class="practice-board__board-form" @submit.prevent="submitRenameBoard">
+      <form v-if="showRenameBoardForm && canWriteCurrentBoard" class="practice-board__board-form" @submit.prevent="submitRenameBoard">
         <label class="field">
           <span>Нова назва списку</span>
           <input v-model.trim="renameBoardTitle" class="input" type="text" maxlength="120" />
@@ -59,7 +61,7 @@
       </form>
     </section>
 
-    <form v-if="showCreateBoardForm" class="panel practice-board__board-form" @submit.prevent="submitCreateBoard">
+    <form v-if="showCreateBoardForm && canCreateBoard" class="panel practice-board__board-form" @submit.prevent="submitCreateBoard">
       <label class="field">
         <span>Назва списку</span>
         <input v-model.trim="createBoardTitle" class="input" type="text" maxlength="120" />
@@ -75,7 +77,7 @@
       </div>
     </form>
 
-    <form v-if="showCreateForm && hasCurrentBoard" class="panel practice-board__create" @submit.prevent="submitCreate">
+    <form v-if="showCreateForm && canWriteCurrentBoard" class="panel practice-board__create" @submit.prevent="submitCreate">
       <div class="panel__header">
         <h2 class="panel__title">Нова задача</h2>
       </div>
@@ -107,23 +109,35 @@
       </button>
     </div>
     <div v-if="moveError" class="form-error">{{ moveError }}</div>
+    <p v-if="capabilitiesLoading" class="muted" role="status">Перевіряємо доступ до запису…</p>
+    <div v-if="capabilitiesUnavailable" class="form-error" role="alert">
+      Не вдалося перевірити доступ до запису.
+      <button class="btn btn--ghost btn--sm" type="button" @click="refreshCapabilities()">Повторити перевірку</button>
+    </div>
+    <p v-if="(writeFeedback || writeRestriction) && !creationDeniedByPlan" class="muted" role="status">
+      {{ writeFeedback || writeRestriction }}
+    </p>
 
-    <LoadingSkeleton v-if="loading" variant="card" :count="6" height="140px" />
+    <LoadingSkeleton v-if="loading || itemsLoading" variant="card" :count="6" height="140px" />
 
     <EmptyState
       v-else-if="showEmptyBoardState"
       title="Поки що немає списків"
-      description="Створіть перший список, щоб додавати задачі та організовувати роботу."
+      :description="creationDeniedByPlan
+        ? 'Дошки задач доступні на тарифі Pro'
+        : canCreateBoard ? 'Створіть перший список, щоб додавати задачі та організовувати роботу.' : undefined"
     >
       <template #actions>
-        <button class="btn" type="button" @click="toggleCreateBoardForm">Створити список</button>
+        <button v-if="canCreateBoard" class="btn" type="button" @click="toggleCreateBoardForm">Створити список</button>
       </template>
     </EmptyState>
 
     <EmptyState
       v-else-if="hasNoItems"
       title="Поки що тут порожньо"
-      description="У цьому списку ще немає задач. Додайте першу задачу, щоб зафіксувати важливий крок, follow-up або нагадування."
+      :description="canWriteCurrentBoard
+        ? 'У цьому списку ще немає задач. Додайте першу задачу, щоб зафіксувати важливий крок, follow-up або нагадування.'
+        : 'У цьому списку ще немає задач.'"
     />
 
     <section v-else class="practice-board__columns">
@@ -142,6 +156,7 @@
             <header class="board-card__header">
               <h3 class="board-card__title">{{ item.title }}</h3>
               <button
+                v-if="canWriteCurrentBoard"
                 class="btn btn--ghost btn--sm board-card__remove"
                 type="button"
                 aria-label="Видалити"
@@ -152,7 +167,7 @@
               </button>
             </header>
 
-            <template v-if="isEditing(item.id)">
+            <template v-if="canWriteCurrentBoard && isEditing(item.id)">
               <div v-if="editError" class="form-error">{{ editError }}</div>
               <div class="board-card__edit-grid">
                 <label class="field">
@@ -184,7 +199,7 @@
                 {{ itemContextLabel(item) }}
               </div>
 
-              <div v-if="isArchiveConfirmOpen(item.id)" class="board-card__confirm">
+              <div v-if="canWriteCurrentBoard && isArchiveConfirmOpen(item.id)" class="board-card__confirm">
                 <p class="board-card__confirm-title">Видалити цю задачу?</p>
                 <div v-if="archiveError" class="form-error">{{ archiveError }}</div>
                 <div class="board-card__actions">
@@ -201,11 +216,11 @@
                 <button v-if="item.description && item.description.trim()" class="btn btn--sm" type="button" @click="openDetails(item)">
                   Деталі
                 </button>
-                <button class="btn btn--ghost btn--sm" type="button" aria-label="Редагувати" @click="startEdit(item)">
+                <button v-if="canWriteCurrentBoard" class="btn btn--ghost btn--sm" type="button" aria-label="Редагувати" @click="startEdit(item)">
                   <span class="board-card__icon" aria-hidden="true">✎</span>
                 </button>
                 <button
-                  v-for="action in moveActions(item.status)"
+                  v-for="action in canWriteCurrentBoard ? moveActions(item.status) : []"
                   :key="action.target"
                   class="btn btn--ghost btn--sm"
                   type="button"
@@ -239,10 +254,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import EmptyState from '../components/EmptyState.vue'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import { useToast } from '../composables/useToast'
+import { usePracticeBoardCapabilities } from '../composables/usePracticeBoardCapabilities'
 import type { PracticeBoard, PracticeBoardColumns, PracticeBoardCreatePayload, PracticeBoardItem, PracticeBoardStatus } from '../lib/api'
 import {
   archivePracticeBoardItem,
@@ -250,7 +266,8 @@ import {
   createPracticeBoardItem,
   fetchPracticeBoardItems,
   fetchPracticeBoards,
-  isBoardLimitReachedError,
+  getPracticeBoardRestrictionMessage,
+  getPracticeBoardWriteFailure,
   movePracticeBoardItem,
   resolveDefaultPracticeBoardId,
   updatePracticeBoard,
@@ -299,6 +316,8 @@ function createEmptyColumns(): PracticeBoardColumns {
 }
 
 const loading = ref(true)
+const itemsLoading = ref(false)
+let itemsRequest = 0
 const boardError = ref('')
 const boardFormError = ref('')
 const createError = ref('')
@@ -324,6 +343,14 @@ const detailsItem = ref<PracticeBoardItem | null>(null)
 const boards = ref<PracticeBoard[]>([])
 const currentBoardId = ref<string | null>(null)
 const boardColumns = ref<PracticeBoardColumns>(createEmptyColumns())
+const writeFeedback = ref('')
+let selectionPinned = false
+const {
+  capabilities,
+  loading: capabilitiesLoading,
+  unavailable: capabilitiesUnavailable,
+  refresh: refreshCapabilities,
+} = usePracticeBoardCapabilities()
 
 const createBoardTitle = ref('')
 const renameBoardTitle = ref('')
@@ -336,6 +363,21 @@ const currentBoard = computed(() => boards.value.find((board) => String(board.id
 const currentBoardDisplayTitle = computed(() => displayBoardTitle(currentBoard.value?.title))
 const hasCurrentBoard = computed(() => Boolean(currentBoardId.value && currentBoard.value))
 const showEmptyBoardState = computed(() => !hasCurrentBoard.value)
+const currentBoardWritable = computed(() =>
+  capabilities.value?.writable_board_ids.some((id) => String(id) === currentBoardId.value) === true
+)
+const creationDeniedByPlan = computed(() => !hasCurrentBoard.value &&
+  capabilities.value?.policy_enabled === true && capabilities.value.reason === 'PRACTICE_BOARD_READ_ONLY')
+const writeRestriction = computed(() => {
+  const current = capabilities.value
+  if (!current || (hasCurrentBoard.value ? currentBoardWritable.value : current.can_create_board)) return ''
+  return getPracticeBoardRestrictionMessage(current.reason)
+})
+const canCreateBoard = computed(() => !loading.value && !boardError.value && capabilities.value?.can_create_board === true)
+const canWriteCurrentBoard = computed(() => hasCurrentBoard.value && !loading.value && !itemsLoading.value
+  && !boardError.value && currentBoardWritable.value)
+const writePending = computed(() => createPending.value || createBoardPending.value || renameBoardPending.value
+  || editPending.value || archivePendingItemId.value !== null || movePending.value.size > 0)
 const primaryActionLabel = computed(() => {
   if (hasCurrentBoard.value) return showCreateForm.value ? 'Скасувати' : 'Створити задачу'
   return showCreateBoardForm.value ? 'Скасувати' : 'Створити список'
@@ -412,6 +454,7 @@ function isEditing(itemId: number | string) {
 }
 
 function startEdit(item: PracticeBoardItem) {
+  if (!canWriteCurrentBoard.value) return
   editError.value = ''
   archiveError.value = ''
   archiveConfirmItemId.value = null
@@ -439,6 +482,8 @@ function buildEditPayload() {
 }
 
 async function submitEdit(itemId: number | string) {
+  if (!canWriteCurrentBoard.value || editPending.value) return
+  writeFeedback.value = ''
   editError.value = ''
   const payload = buildEditPayload()
   if (!payload) {
@@ -452,14 +497,15 @@ async function submitEdit(itemId: number | string) {
     toast.success('Задачу оновлено')
     cancelEdit()
     await loadBoardItems()
-  } catch {
-    editError.value = 'Не вдалося оновити задачу.'
+  } catch (error) {
+    editError.value = explainWriteFailure(error, 'Не вдалося оновити задачу.')
   } finally {
     editPending.value = false
   }
 }
 
 function openArchiveConfirm(itemId: number | string) {
+  if (!canWriteCurrentBoard.value) return
   archiveError.value = ''
   editError.value = ''
   editingItemId.value = null
@@ -480,6 +526,8 @@ function isArchivePending(itemId: number | string) {
 }
 
 async function confirmArchive(itemId: number | string) {
+  if (!canWriteCurrentBoard.value || isArchivePending(itemId)) return
+  writeFeedback.value = ''
   archiveError.value = ''
   archivePendingItemId.value = toPendingKey(itemId)
   try {
@@ -487,15 +535,15 @@ async function confirmArchive(itemId: number | string) {
     toast.success('Задачу видалено')
     closeArchiveConfirm()
     await loadBoardItems()
-  } catch {
-    archiveError.value = 'Не вдалося видалити задачу.'
+  } catch (error) {
+    archiveError.value = explainWriteFailure(error, 'Не вдалося видалити задачу.')
   } finally {
     archivePendingItemId.value = null
   }
 }
 
 function toggleCreateForm() {
-  if (!hasCurrentBoard.value) return
+  if (!canWriteCurrentBoard.value) return
   showCreateForm.value = !showCreateForm.value
   createError.value = ''
 }
@@ -515,6 +563,7 @@ function cancelCreate() {
 }
 
 function toggleCreateBoardForm() {
+  if (!canCreateBoard.value) return
   showCreateBoardForm.value = !showCreateBoardForm.value
   if (showCreateBoardForm.value) {
     showRenameBoardForm.value = false
@@ -527,7 +576,7 @@ function toggleCreateBoardForm() {
 }
 
 function toggleRenameBoardForm() {
-  if (!currentBoard.value) return
+  if (!canWriteCurrentBoard.value || !currentBoard.value) return
   showRenameBoardForm.value = !showRenameBoardForm.value
   if (showRenameBoardForm.value) {
     showCreateBoardForm.value = false
@@ -546,7 +595,10 @@ function resolveCurrentBoardId(nextBoards: PracticeBoard[]) {
   }
   const hasCurrent = currentBoardId.value && nextBoards.some((board) => String(board.id) === currentBoardId.value)
   if (hasCurrent) return
-  const resolved = resolveDefaultPracticeBoardId(nextBoards)
+  const preferred = capabilities.value?.effective_default_board_id
+  const resolved = nextBoards.some((board) => String(board.id) === String(preferred))
+    ? preferred
+    : resolveDefaultPracticeBoardId(nextBoards)
   if (resolved !== null && resolved !== undefined) {
     currentBoardId.value = String(resolved)
     return
@@ -563,18 +615,31 @@ async function loadBoards() {
 }
 
 async function loadBoardItems() {
-  if (!currentBoardId.value) {
+  const request = ++itemsRequest
+  const boardId = currentBoardId.value
+  if (!boardId) {
     boardColumns.value = createEmptyColumns()
+    itemsLoading.value = false
     return
   }
-  boardColumns.value = await fetchPracticeBoardItems(currentBoardId.value)
+  itemsLoading.value = true
+  try {
+    const columns = await fetchPracticeBoardItems(boardId)
+    if (request === itemsRequest) boardColumns.value = columns
+  } catch (error) {
+    if (request === itemsRequest) throw error
+  } finally {
+    if (request === itemsRequest) itemsLoading.value = false
+  }
 }
 
 async function loadPage() {
   loading.value = true
   boardError.value = ''
+  const boardsRequest = loadBoards()
+  void refreshCapabilities()
   try {
-    await loadBoards()
+    await boardsRequest
     await loadBoardItems()
   } catch {
     boardError.value = 'Не вдалося завантажити задачі.'
@@ -583,11 +648,16 @@ async function loadPage() {
   }
 }
 
-async function selectBoard(boardId: number | string) {
+async function selectBoard(boardId: number | string, explicit = true) {
   const nextId = String(boardId)
-  if (nextId === currentBoardId.value) return
+  if (nextId === currentBoardId.value || writePending.value) return
+  if (explicit) selectionPinned = true
   currentBoardId.value = nextId
+  boardColumns.value = createEmptyColumns()
   boardError.value = ''
+  moveError.value = ''
+  writeFeedback.value = ''
+  closeBoardEditors()
   try {
     await loadBoardItems()
   } catch {
@@ -595,7 +665,26 @@ async function selectBoard(boardId: number | string) {
   }
 }
 
+function closeBoardEditors() {
+  showRenameBoardForm.value = false
+  showCreateBoardForm.value = false
+  cancelCreate()
+  cancelEdit()
+  closeArchiveConfirm()
+}
+
+function explainWriteFailure(error: unknown, fallback: string) {
+  const failure = getPracticeBoardWriteFailure(error)
+  if (!failure) return fallback
+  writeFeedback.value = failure.message
+  closeBoardEditors()
+  void refreshCapabilities(true)
+  return ''
+}
+
 async function submitCreateBoard() {
+  if (!canCreateBoard.value || createBoardPending.value) return
+  writeFeedback.value = ''
   boardFormError.value = ''
   const title = createBoardTitle.value.trim()
   if (!title) {
@@ -606,21 +695,23 @@ async function submitCreateBoard() {
   createBoardPending.value = true
   try {
     const created = await createPracticeBoard({ title })
+    selectionPinned = true
+    const refresh = refreshCapabilities(true)
     await loadBoards()
     currentBoardId.value = String(created.id)
     createBoardTitle.value = ''
     showCreateBoardForm.value = false
-    await loadBoardItems()
+    await Promise.all([loadBoardItems(), refresh])
   } catch (error) {
-    boardFormError.value = isBoardLimitReachedError(error)
-      ? 'Ліміт списків для вашого тарифу вичерпано.'
-      : 'Не вдалося створити список.'
+    boardFormError.value = explainWriteFailure(error, 'Не вдалося створити список.')
   } finally {
     createBoardPending.value = false
   }
 }
 
 async function submitRenameBoard() {
+  if (!canWriteCurrentBoard.value || renameBoardPending.value) return
+  writeFeedback.value = ''
   boardFormError.value = ''
   const boardId = currentBoardId.value
   const title = renameBoardTitle.value.trim()
@@ -639,8 +730,8 @@ async function submitRenameBoard() {
     await loadBoards()
     showRenameBoardForm.value = false
     toast.success('Назву списку оновлено')
-  } catch {
-    boardFormError.value = 'Не вдалося оновити назву списку.'
+  } catch (error) {
+    boardFormError.value = explainWriteFailure(error, 'Не вдалося оновити назву списку.')
   } finally {
     renameBoardPending.value = false
   }
@@ -660,6 +751,8 @@ function createPayloadFromDraft(): PracticeBoardCreatePayload | null {
 }
 
 async function submitCreate() {
+  if (!canWriteCurrentBoard.value || createPending.value) return
+  writeFeedback.value = ''
   createError.value = ''
   moveError.value = ''
   const payload = createPayloadFromDraft()
@@ -674,21 +767,23 @@ async function submitCreate() {
     toast.success('Задачу додано')
     cancelCreate()
     await loadBoardItems()
-  } catch {
-    createError.value = 'Не вдалося створити задачу.'
+  } catch (error) {
+    createError.value = explainWriteFailure(error, 'Не вдалося створити задачу.')
   } finally {
     createPending.value = false
   }
 }
 
 async function moveItem(itemId: number | string, status: PracticeBoardStatus) {
+  if (!canWriteCurrentBoard.value || isMovePending(itemId)) return
+  writeFeedback.value = ''
   moveError.value = ''
   setMovePending(itemId, true)
   try {
     await movePracticeBoardItem(itemId, { status })
     await loadBoardItems()
-  } catch {
-    moveError.value = 'Не вдалося перемістити задачу.'
+  } catch (error) {
+    moveError.value = explainWriteFailure(error, 'Не вдалося перемістити задачу.')
   } finally {
     setMovePending(itemId, false)
   }
@@ -696,6 +791,12 @@ async function moveItem(itemId: number | string, status: PracticeBoardStatus) {
 
 onMounted(async () => {
   await loadPage()
+})
+
+watch(() => capabilities.value?.effective_default_board_id, (id) => {
+  if (!selectionPinned && id != null && boards.value.some((board) => String(board.id) === String(id))) {
+    void selectBoard(id, false)
+  }
 })
 </script>
 
@@ -773,6 +874,12 @@ onMounted(async () => {
 .practice-board__board-chip--active {
   border-color: rgba(8, 113, 201, 0.42);
   background: rgba(8, 113, 201, 0.1);
+}
+
+.practice-board__board-chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .practice-board__board-form {

@@ -1553,10 +1553,14 @@
     <PracticeBoardQuickAddModal
       :open="quickAddModalOpen"
       :pending="isQuickAddLoading(quickAddDraftClientId || 0)"
-      :error="quickAddModalError"
+      :write-blocked="boardCapabilities?.can_quick_add !== true"
+      :permission-loading="boardCapabilitiesLoading"
+      :permission-unavailable="boardCapabilitiesUnavailable"
+      :error="quickAddModalError || quickAddRestriction"
       subtitle="Сформулюйте наступний крок по клієнту."
       @cancel="closeClientPracticeBoardModal"
       @submit="submitClientPracticeBoardQuickAdd"
+      @retry-permissions="refreshBoardCapabilities()"
     />
 
     <div
@@ -3013,10 +3017,10 @@ import { getApiErrorMessage } from '../lib/errors'
 import { getQuotaIntegrityErrorMessage } from '../lib/quotaIntegrityErrors'
 import { openClientWorkbookWindow } from '../lib/workbookWindow'
 import { useToast } from '../composables/useToast'
+import { usePracticeBoardCapabilities } from '../composables/usePracticeBoardCapabilities'
 import {
   createPracticeBoardItem,
-  fetchPracticeBoards,
-  resolveDefaultPracticeBoardId,
+  getPracticeBoardWriteFailure,
 } from '../lib/specialistPracticeBoard'
 import {
   fetchSpecialistClientWorkbookSnapshot as fetchSpecialistClientWorkbookSnapshotData,
@@ -3343,6 +3347,13 @@ const journalSaving = ref<Set<number>>(new Set())
 const quickAddLoading = ref<Set<number>>(new Set())
 const quickAddModalOpen = ref(false)
 const quickAddModalError = ref('')
+const {
+  capabilities: boardCapabilities,
+  loading: boardCapabilitiesLoading,
+  unavailable: boardCapabilitiesUnavailable,
+  quickAddRestriction,
+  refresh: refreshBoardCapabilities,
+} = usePracticeBoardCapabilities()
 const quickAddDraftClientId = ref<number | null>(null)
 const notesLoading = ref(false)
 const remindersError = ref('')
@@ -7329,6 +7340,7 @@ function openClientPracticeBoardModal(clientId: number) {
   quickAddDraftClientId.value = clientId
   quickAddModalError.value = ''
   quickAddModalOpen.value = true
+  if (!boardCapabilities.value) void refreshBoardCapabilities()
 }
 
 function closeClientPracticeBoardModal() {
@@ -7344,12 +7356,11 @@ async function submitClientPracticeBoardQuickAdd(title: string) {
 }
 
 async function addClientToPracticeBoard(clientId: number, title: string) {
-  if (!clientId || isQuickAddLoading(clientId)) return
+  if (!clientId || isQuickAddLoading(clientId) || !boardCapabilities.value?.can_quick_add) return
+  const boardId = boardCapabilities.value.effective_default_board_id
   setQuickAddLoading(clientId, true)
   quickAddModalError.value = ''
   try {
-    const boards = await fetchPracticeBoards()
-    const boardId = resolveDefaultPracticeBoardId(boards)
     await createPracticeBoardItem({
       ...(boardId ? { board_id: boardId } : {}),
       title: title.trim(),
@@ -7358,11 +7369,11 @@ async function addClientToPracticeBoard(clientId: number, title: string) {
     quickAddModalOpen.value = false
     quickAddDraftClientId.value = null
     toast.success('Задачу додано. Вона доступна в розділі «Задачі».')
-  } catch (err: any) {
-    quickAddModalError.value = getApiErrorMessage(
-      err,
-      'Не вдалося додати задачу.'
-    )
+    if (boardId === null) void refreshBoardCapabilities(true)
+  } catch (err) {
+    const failure = getPracticeBoardWriteFailure(err)
+    if (failure) void refreshBoardCapabilities(true)
+    quickAddModalError.value = failure?.message ?? getApiErrorMessage(err, 'Не вдалося додати задачу.')
   } finally {
     setQuickAddLoading(clientId, false)
   }

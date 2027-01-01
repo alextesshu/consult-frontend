@@ -12,6 +12,7 @@ import {
   type PracticeBoardStatus,
   type PracticeBoardUpdatePayload,
 } from './api'
+import { getBookingErrorMessage } from './bookingCopy'
 
 type PracticeBoardFlatResponse = {
   items?: unknown
@@ -29,6 +30,50 @@ type PracticeBoardsPayload = {
 
 const PRACTICE_BOARD_ITEMS_URL = '/cabinet/practice-board/items/'
 const PRACTICE_BOARDS_URL = '/cabinet/practice-board/boards/'
+
+export type PracticeBoardCapabilities = {
+  policy_enabled: boolean
+  can_create_board: boolean
+  can_quick_add: boolean
+  effective_default_board_id: number | null
+  writable_board_ids: number[]
+  reason: string | null
+}
+
+function isBoardId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+}
+
+export async function fetchPracticeBoardCapabilities(): Promise<PracticeBoardCapabilities> {
+  const data = await apiGet<Partial<PracticeBoardCapabilities> | null>('/cabinet/practice-board/capabilities/')
+  if (!data ||
+    typeof data.policy_enabled !== 'boolean' ||
+    typeof data.can_create_board !== 'boolean' ||
+    typeof data.can_quick_add !== 'boolean' ||
+    (data.effective_default_board_id !== null && !isBoardId(data.effective_default_board_id)) ||
+    !Array.isArray(data.writable_board_ids) || !data.writable_board_ids.every(isBoardId) ||
+    (data.reason !== null && typeof data.reason !== 'string')) {
+    throw new Error('Invalid Practice Board capabilities response.')
+  }
+  return {
+    policy_enabled: data.policy_enabled,
+    can_create_board: data.can_create_board,
+    can_quick_add: data.can_quick_add,
+    effective_default_board_id: data.effective_default_board_id,
+    writable_board_ids: data.writable_board_ids,
+    reason: data.reason,
+  }
+}
+
+function isPracticeBoardAccountBlock(code: unknown): boolean {
+  return code === 'BILLING_RESTRICTED' || code === 'SUSPENDED' || code === 'BILLING_GRACE'
+}
+
+export function getPracticeBoardRestrictionMessage(reason: string | null): string {
+  const fallback = 'Дошка доступна лише для перегляду.'
+  if (!isPracticeBoardAccountBlock(reason)) return fallback
+  return getBookingErrorMessage({ response: { data: { code: reason } } }, fallback)
+}
 
 function createEmptyColumns(): PracticeBoardColumns {
   return {
@@ -178,6 +223,23 @@ export function isBoardLimitReachedError(error: unknown): boolean {
   const data = (error as any)?.response?.data
   const status = (error as any)?.response?.status
   return status === 409 && data?.code === 'BOARD_LIMIT_REACHED'
+}
+
+export function getPracticeBoardWriteFailure(error: unknown) {
+  const response = (error as { response?: { status?: number; data?: { code?: string } } })?.response
+  if (isBoardLimitReachedError(error)) {
+    return { scope: 'limit', message: 'Ліміт списків для вашого тарифу вичерпано.' } as const
+  }
+  if (response?.status !== 403) return null
+
+  const code = response.data?.code
+  if (code === 'PRACTICE_BOARD_READ_ONLY') {
+    return { scope: 'board', message: 'Дошка доступна лише для перегляду.' } as const
+  }
+  if (isPracticeBoardAccountBlock(code)) {
+    return { scope: 'account', message: getBookingErrorMessage(error, 'Запис недоступний.') } as const
+  }
+  return null
 }
 
 export function normalizePracticeBoardColumns(payload: unknown): PracticeBoardColumns {

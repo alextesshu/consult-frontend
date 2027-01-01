@@ -16,14 +16,20 @@
           type="text"
           maxlength="255"
           :placeholder="placeholder"
+          :disabled="writeBlocked"
           @keydown.enter.prevent="submit"
         />
       </label>
 
-      <div v-if="fieldError || error" class="form-error">{{ fieldError || error }}</div>
+      <div v-if="fieldError || error" class="form-error" role="alert">{{ fieldError || error }}</div>
+      <p v-if="permissionLoading" class="muted" role="status">Перевіряємо доступ до запису…</p>
+      <div v-if="permissionUnavailable" class="form-error" role="alert">
+        Не вдалося перевірити доступ до запису.
+        <button class="btn btn--ghost btn--sm" type="button" @click="emit('retry-permissions')">Повторити перевірку</button>
+      </div>
 
       <div class="quick-add-modal__actions">
-        <button class="btn btn--sm" type="button" :disabled="pending" @click="submit">
+        <button class="btn btn--sm" type="button" :disabled="pending || writeBlocked" @click="submit">
           {{ pending ? 'Додаємо…' : 'Додати' }}
         </button>
         <button class="btn btn--ghost btn--sm" type="button" :disabled="pending" @click="emit('cancel')">
@@ -41,12 +47,16 @@ const props = withDefaults(
   defineProps<{
     open: boolean
     pending?: boolean
+    writeBlocked?: boolean
+    permissionLoading?: boolean
+    permissionUnavailable?: boolean
     error?: string
     subtitle?: string
     placeholder?: string
   }>(),
   {
     pending: false,
+    writeBlocked: false,
     error: '',
     subtitle: '',
     placeholder: 'Наприклад, "Підготувати презентацію для клієнта"',
@@ -55,6 +65,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'cancel'): void
+  (e: 'retry-permissions'): void
   (e: 'submit', title: string): void
 }>()
 
@@ -68,6 +79,7 @@ function resetForm() {
 }
 
 function submit() {
+  if (props.pending || props.writeBlocked) return
   const normalized = titleDraft.value.trim()
   if (!normalized) {
     fieldError.value = 'Вкажіть назву задачі.'
@@ -78,15 +90,15 @@ function submit() {
 }
 
 watch(
-  () => props.open,
-  async (isOpen) => {
+  () => [props.open, props.writeBlocked] as const,
+  async ([isOpen, blocked]) => {
     if (!isOpen) {
       resetForm()
       return
     }
     fieldError.value = ''
     await nextTick()
-    inputRef.value?.focus()
+    if (!blocked) inputRef.value?.focus()
   }
 )
 

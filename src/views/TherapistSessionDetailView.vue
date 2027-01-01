@@ -856,10 +856,14 @@
     <PracticeBoardQuickAddModal
       :open="quickAddModalOpen"
       :pending="quickAddPending"
-      :error="quickAddModalError"
+      :write-blocked="boardCapabilities?.can_quick_add !== true"
+      :permission-loading="boardCapabilitiesLoading"
+      :permission-unavailable="boardCapabilitiesUnavailable"
+      :error="quickAddModalError || quickAddRestriction"
       subtitle="Сформулюйте наступний крок по цій сесії."
       @cancel="closeSessionPracticeBoardModal"
       @submit="submitSessionPracticeBoardQuickAdd"
+      @retry-permissions="refreshBoardCapabilities()"
     />
   </section>
 </template>
@@ -936,10 +940,10 @@ import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import PracticeBoardQuickAddModal from '../components/PracticeBoardQuickAddModal.vue'
 import SessionCompletionModal from '../components/SessionCompletionModal.vue'
 import SessionPaymentProofBlock from '../components/SessionPaymentProofBlock.vue'
+import { usePracticeBoardCapabilities } from '../composables/usePracticeBoardCapabilities'
 import {
   createPracticeBoardItem,
-  fetchPracticeBoards,
-  resolveDefaultPracticeBoardId,
+  getPracticeBoardWriteFailure,
 } from '../lib/specialistPracticeBoard'
 import {
   noteContentStateLabel as getNoteContentStateLabel,
@@ -1236,6 +1240,13 @@ const meetingLinkFocused = ref(false)
 const quickAddPending = ref(false)
 const quickAddModalOpen = ref(false)
 const quickAddModalError = ref('')
+const {
+  capabilities: boardCapabilities,
+  loading: boardCapabilitiesLoading,
+  unavailable: boardCapabilitiesUnavailable,
+  quickAddRestriction,
+  refresh: refreshBoardCapabilities,
+} = usePracticeBoardCapabilities()
 
 const INVALID_RESCHEDULE_DATE_FORMAT_MESSAGE = 'Введіть дату у форматі ДД.ММ.РРРР, наприклад 25.06.2026.'
 const INVALID_RESCHEDULE_TIME_FORMAT_MESSAGE = 'Оберіть час початку.'
@@ -2620,6 +2631,7 @@ function openSessionPracticeBoardModal() {
   if (!canQuickAddSessionTask.value) return
   quickAddModalError.value = ''
   quickAddModalOpen.value = true
+  if (!boardCapabilities.value) void refreshBoardCapabilities()
 }
 
 function closeSessionPracticeBoardModal() {
@@ -2629,26 +2641,29 @@ function closeSessionPracticeBoardModal() {
 }
 
 async function submitSessionPracticeBoardQuickAdd(title: string) {
-  if (!session.value || quickAddPending.value) return
+  const targetSession = session.value
+  if (!targetSession || !canQuickAddSessionTask.value || quickAddPending.value || !boardCapabilities.value?.can_quick_add) return
+  const boardId = boardCapabilities.value.effective_default_board_id
+  const context = sessionTaskContext.value
   quickAddPending.value = true
   quickAddModalError.value = ''
   try {
-    const boards = await fetchPracticeBoards()
-    const boardId = resolveDefaultPracticeBoardId(boards)
-    const context = sessionTaskContext.value
-    const relatedClientId = context?.related_client_id ?? session.value.client ?? null
+    const relatedClientId = context?.related_client_id ?? targetSession.client ?? null
     await createPracticeBoardItem({
       ...(boardId ? { board_id: boardId } : {}),
       title: title.trim(),
       ...(relatedClientId ? { related_client_id: relatedClientId } : {}),
-      related_session_id: context?.related_session_id ?? session.value.id,
+      related_session_id: context?.related_session_id ?? targetSession.id,
       source_type: context?.source_type || 'session',
-      source_id: context?.source_id ?? session.value.id,
+      source_id: context?.source_id ?? targetSession.id,
     })
     quickAddModalOpen.value = false
     toast.success('Задачу додано. Вона доступна в розділі «Задачі».')
-  } catch (err: any) {
-    quickAddModalError.value = getBookingErrorMessage(err, 'Не вдалося додати задачу на дошку.')
+    if (boardId === null) void refreshBoardCapabilities(true)
+  } catch (err) {
+    const failure = getPracticeBoardWriteFailure(err)
+    if (failure) void refreshBoardCapabilities(true)
+    quickAddModalError.value = failure?.message ?? getBookingErrorMessage(err, 'Не вдалося додати задачу на дошку.')
   } finally {
     quickAddPending.value = false
   }
