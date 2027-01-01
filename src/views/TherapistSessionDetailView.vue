@@ -72,8 +72,7 @@
               v-if="canQuickAddSessionTask"
               class="btn btn--ghost btn--sm"
               type="button"
-              :disabled="actionLoading || quickAddPending || quickAddWriteBlocked"
-              :title="quickAddWriteBlocked ? quickAddModalError : undefined"
+              :disabled="actionLoading || quickAddPending"
               @click="openSessionPracticeBoardModal"
             >
               {{ quickAddPending ? 'Додаємо…' : 'Додати на дошку' }}
@@ -857,11 +856,14 @@
     <PracticeBoardQuickAddModal
       :open="quickAddModalOpen"
       :pending="quickAddPending"
-      :write-blocked="quickAddWriteBlocked"
-      :error="quickAddModalError"
+      :write-blocked="boardCapabilities?.can_quick_add !== true"
+      :permission-loading="boardCapabilitiesLoading"
+      :permission-unavailable="boardCapabilitiesUnavailable"
+      :error="quickAddModalError || quickAddRestriction"
       subtitle="Сформулюйте наступний крок по цій сесії."
       @cancel="closeSessionPracticeBoardModal"
       @submit="submitSessionPracticeBoardQuickAdd"
+      @retry-permissions="refreshBoardCapabilities()"
     />
   </section>
 </template>
@@ -938,11 +940,10 @@ import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import PracticeBoardQuickAddModal from '../components/PracticeBoardQuickAddModal.vue'
 import SessionCompletionModal from '../components/SessionCompletionModal.vue'
 import SessionPaymentProofBlock from '../components/SessionPaymentProofBlock.vue'
+import { usePracticeBoardCapabilities } from '../composables/usePracticeBoardCapabilities'
 import {
   createPracticeBoardItem,
   getPracticeBoardWriteFailure,
-  fetchPracticeBoards,
-  resolveDefaultPracticeBoardId,
 } from '../lib/specialistPracticeBoard'
 import {
   noteContentStateLabel as getNoteContentStateLabel,
@@ -1239,7 +1240,13 @@ const meetingLinkFocused = ref(false)
 const quickAddPending = ref(false)
 const quickAddModalOpen = ref(false)
 const quickAddModalError = ref('')
-const quickAddWriteBlocked = ref(false)
+const {
+  capabilities: boardCapabilities,
+  loading: boardCapabilitiesLoading,
+  unavailable: boardCapabilitiesUnavailable,
+  quickAddRestriction,
+  refresh: refreshBoardCapabilities,
+} = usePracticeBoardCapabilities()
 
 const INVALID_RESCHEDULE_DATE_FORMAT_MESSAGE = 'Введіть дату у форматі ДД.ММ.РРРР, наприклад 25.06.2026.'
 const INVALID_RESCHEDULE_TIME_FORMAT_MESSAGE = 'Оберіть час початку.'
@@ -2287,7 +2294,6 @@ async function loadPage() {
   showRecurringPanel.value = false
   quickAddModalOpen.value = false
   quickAddModalError.value = ''
-  quickAddWriteBlocked.value = false
   noteOpen.value = false
   postSessionContext.value = null
   postSessionNextSession.value = null
@@ -2622,26 +2628,26 @@ async function saveMeetingLink() {
 }
 
 function openSessionPracticeBoardModal() {
-  if (!canQuickAddSessionTask.value || quickAddWriteBlocked.value) return
+  if (!canQuickAddSessionTask.value) return
   quickAddModalError.value = ''
   quickAddModalOpen.value = true
+  if (!boardCapabilities.value) void refreshBoardCapabilities()
 }
 
 function closeSessionPracticeBoardModal() {
   if (quickAddPending.value) return
-  if (!quickAddWriteBlocked.value) quickAddModalError.value = ''
+  quickAddModalError.value = ''
   quickAddModalOpen.value = false
 }
 
 async function submitSessionPracticeBoardQuickAdd(title: string) {
   const targetSession = session.value
-  if (!targetSession || !canQuickAddSessionTask.value || quickAddPending.value || quickAddWriteBlocked.value) return
+  if (!targetSession || !canQuickAddSessionTask.value || quickAddPending.value || !boardCapabilities.value?.can_quick_add) return
+  const boardId = boardCapabilities.value.effective_default_board_id
   const context = sessionTaskContext.value
   quickAddPending.value = true
   quickAddModalError.value = ''
   try {
-    const boards = await fetchPracticeBoards()
-    const boardId = resolveDefaultPracticeBoardId(boards)
     const relatedClientId = context?.related_client_id ?? targetSession.client ?? null
     await createPracticeBoardItem({
       ...(boardId ? { board_id: boardId } : {}),
@@ -2653,9 +2659,10 @@ async function submitSessionPracticeBoardQuickAdd(title: string) {
     })
     quickAddModalOpen.value = false
     toast.success('Задачу додано. Вона доступна в розділі «Задачі».')
+    if (boardId === null) void refreshBoardCapabilities(true)
   } catch (err) {
     const failure = getPracticeBoardWriteFailure(err)
-    quickAddWriteBlocked.value = failure !== null && failure.scope !== 'limit'
+    if (failure) void refreshBoardCapabilities(true)
     quickAddModalError.value = failure?.message ?? getBookingErrorMessage(err, 'Не вдалося додати задачу на дошку.')
   } finally {
     quickAddPending.value = false

@@ -4,6 +4,7 @@ import {
   archivePracticeBoardItem,
   createPracticeBoard,
   createPracticeBoardItem,
+  fetchPracticeBoardCapabilities,
   fetchPracticeBoardItems,
   fetchPracticeBoards,
   getPracticeBoardWriteFailure,
@@ -30,6 +31,28 @@ describe('specialistPracticeBoard', () => {
     mockedApiGet.mockReset()
     mockedApiPatch.mockReset()
     mockedApiPost.mockReset()
+  })
+
+  it('reads capabilities using GET without inferring default or write access', async () => {
+    const capabilities = {
+      policy_enabled: false,
+      can_create_board: false,
+      can_quick_add: true,
+      effective_default_board_id: 12,
+      writable_board_ids: [12],
+      reason: 'BOARD_LIMIT_REACHED',
+    }
+    mockedApiGet.mockResolvedValue(capabilities)
+
+    await expect(fetchPracticeBoardCapabilities()).resolves.toEqual(capabilities)
+    expect(mockedApiGet).toHaveBeenCalledTimes(1)
+    expect(mockedApiGet).toHaveBeenCalledWith('/cabinet/practice-board/capabilities/')
+    expect(mockedApiPost).not.toHaveBeenCalled()
+  })
+
+  it.each([null, {}, { can_create_board: true }])('rejects incomplete capabilities %j', async (payload) => {
+    mockedApiGet.mockResolvedValue(payload)
+    await expect(fetchPracticeBoardCapabilities()).rejects.toThrow('Invalid Practice Board capabilities response.')
   })
 
   it('accepts an explicit empty board without retrying through a write', async () => {

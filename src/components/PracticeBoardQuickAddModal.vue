@@ -22,6 +22,11 @@
       </label>
 
       <div v-if="fieldError || error" class="form-error" role="alert">{{ fieldError || error }}</div>
+      <p v-if="permissionLoading" class="muted" role="status">Перевіряємо доступ до запису…</p>
+      <div v-if="permissionUnavailable" class="form-error" role="alert">
+        Не вдалося перевірити доступ до запису.
+        <button class="btn btn--ghost btn--sm" type="button" @click="emit('retry-permissions')">Повторити перевірку</button>
+      </div>
 
       <div class="quick-add-modal__actions">
         <button class="btn btn--sm" type="button" :disabled="pending || writeBlocked" @click="submit">
@@ -43,6 +48,8 @@ const props = withDefaults(
     open: boolean
     pending?: boolean
     writeBlocked?: boolean
+    permissionLoading?: boolean
+    permissionUnavailable?: boolean
     error?: string
     subtitle?: string
     placeholder?: string
@@ -58,6 +65,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'cancel'): void
+  (e: 'retry-permissions'): void
   (e: 'submit', title: string): void
 }>()
 
@@ -82,15 +90,15 @@ function submit() {
 }
 
 watch(
-  () => props.open,
-  async (isOpen) => {
+  () => [props.open, props.writeBlocked] as const,
+  async ([isOpen, blocked]) => {
     if (!isOpen) {
       resetForm()
       return
     }
     fieldError.value = ''
     await nextTick()
-    inputRef.value?.focus()
+    if (!blocked) inputRef.value?.focus()
   }
 )
 

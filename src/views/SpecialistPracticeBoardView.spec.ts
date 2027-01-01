@@ -1,16 +1,21 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/vue'
+import { createPinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SpecialistPracticeBoardView from './SpecialistPracticeBoardView.vue'
+import type { PracticeBoard } from '../lib/api'
 import {
   archivePracticeBoardItem,
   createPracticeBoard,
   createPracticeBoardItem,
+  fetchPracticeBoardCapabilities,
   fetchPracticeBoardItems,
   fetchPracticeBoards,
   movePracticeBoardItem,
   updatePracticeBoard,
   updatePracticeBoardItem,
+  type PracticeBoardCapabilities,
 } from '../lib/specialistPracticeBoard'
+import { useAuthStore } from '../stores/auth'
 
 const mockToast = {
   success: vi.fn(),
@@ -21,6 +26,7 @@ vi.mock('../lib/specialistPracticeBoard', async (importOriginal) => ({
   archivePracticeBoardItem: vi.fn(),
   createPracticeBoard: vi.fn(),
   createPracticeBoardItem: vi.fn(),
+  fetchPracticeBoardCapabilities: vi.fn(),
   fetchPracticeBoardItems: vi.fn(),
   fetchPracticeBoards: vi.fn(),
   movePracticeBoardItem: vi.fn(),
@@ -32,6 +38,7 @@ vi.mock('../composables/useToast', () => ({
 }))
 
 const mockedFetchPracticeBoards = vi.mocked(fetchPracticeBoards)
+const mockedFetchCapabilities = vi.mocked(fetchPracticeBoardCapabilities)
 const mockedFetchPracticeBoardItems = vi.mocked(fetchPracticeBoardItems)
 const mockedCreatePracticeBoard = vi.mocked(createPracticeBoard)
 const mockedUpdatePracticeBoard = vi.mocked(updatePracticeBoard)
@@ -40,9 +47,10 @@ const mockedMovePracticeBoardItem = vi.mocked(movePracticeBoardItem)
 const mockedUpdatePracticeBoardItem = vi.mocked(updatePracticeBoardItem)
 const mockedArchivePracticeBoardItem = vi.mocked(archivePracticeBoardItem)
 
-function renderPracticeBoard() {
+function renderPracticeBoard(pinia = createPinia()) {
   return render(SpecialistPracticeBoardView, {
     global: {
+      plugins: [pinia],
       stubs: {
         RouterLink: {
           template: '<a><slot /></a>',
@@ -50,6 +58,18 @@ function renderPracticeBoard() {
       },
     },
   })
+}
+
+function capabilities(overrides: Partial<PracticeBoardCapabilities> = {}): PracticeBoardCapabilities {
+  return {
+    policy_enabled: true,
+    can_create_board: false,
+    can_quick_add: true,
+    effective_default_board_id: 1,
+    writable_board_ids: [1],
+    reason: 'BOARD_LIMIT_REACHED',
+    ...overrides,
+  }
 }
 
 function buildBoards() {
@@ -79,6 +99,17 @@ function buildColumns() {
 describe('SpecialistPracticeBoardView', () => {
   beforeEach(() => {
     mockedFetchPracticeBoards.mockReset()
+    mockedFetchCapabilities.mockReset()
+    mockedFetchCapabilities.mockImplementation(async () => {
+      const boards: PracticeBoard[] = await mockedFetchPracticeBoards.mock.results.at(-1)?.value ?? []
+      return capabilities({
+        policy_enabled: false,
+        can_create_board: true,
+        effective_default_board_id: boards[0] ? Number(boards.find((board) => board.is_default)?.id ?? boards[0].id) : null,
+        writable_board_ids: boards.map((board) => Number(board.id)),
+        reason: null,
+      })
+    })
     mockedFetchPracticeBoardItems.mockReset()
     mockedCreatePracticeBoard.mockReset()
     mockedUpdatePracticeBoard.mockReset()
@@ -89,26 +120,85 @@ describe('SpecialistPracticeBoardView', () => {
     mockToast.success.mockReset()
   })
 
-  it('shows the PRO empty state after an authoritative creation denial', async () => {
+  it('shows the START empty state without attempting a write', async () => {
     mockedFetchPracticeBoards.mockResolvedValue([])
-    mockedCreatePracticeBoard.mockRejectedValue({
-      response: { status: 403, data: { code: 'PRACTICE_BOARD_READ_ONLY' } },
-    })
+    mockedFetchCapabilities.mockResolvedValue(capabilities({
+      can_quick_add: false,
+      effective_default_board_id: null,
+      writable_board_ids: [],
+      reason: 'PRACTICE_BOARD_READ_ONLY',
+    }))
 
     renderPracticeBoard()
-    await screen.findByText('Поки що немає списків')
-    await fireEvent.click(screen.getAllByRole('button', { name: 'Створити список' })[0]!)
-    await fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
-
-    expect(await screen.findByText('Дошки практики входять до тарифу PRO.')).toBeInTheDocument()
+    expect(await screen.findByText('Дошки задач доступні на тарифі Pro')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Створити список|Зберегти/ })).not.toBeInTheDocument()
     expect(mockedFetchPracticeBoardItems).not.toHaveBeenCalled()
-    expect(mockedCreatePracticeBoard).toHaveBeenCalledTimes(1)
+    expect(mockedCreatePracticeBoard).not.toHaveBeenCalled()
+  })
+
+  it('preserves historical START reads and reacts to effective entitlement changes', async () => {
+    mockedFetchPracticeBoards.mockResolvedValue(buildBoards())
+    mockedFetchPracticeBoardItems.mockResolvedValue(buildColumns())
+    mockedFetchCapabilities
+      .mockResolvedValueOnce(capabilities({ can_quick_add: false, writable_board_ids: [], reason: 'PRACTICE_BOARD_READ_ONLY' }))
+      .mockResolvedValueOnce(capabilities())
+    const pinia = createPinia()
+    const auth = useAuthStore(pinia)
+    renderPracticeBoard(pinia)
+
+    expect(await screen.findByText('Todo task')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Редагувати назву' })).not.toBeInTheDocument()
+    auth.$patch({ me: { access_state: 'OK', effective_entitlements: { plan: 'PRO' } } })
+    expect(await screen.findByRole('button', { name: 'Редагувати назву' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Створити список' })).not.toBeInTheDocument()
+    expect(mockedFetchCapabilities).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps reads available during a failed capabilities request and retries without writes', async () => {
+    let fail!: (reason: Error) => void
+    mockedFetchPracticeBoards.mockResolvedValue(buildBoards())
+    mockedFetchPracticeBoardItems.mockResolvedValue(buildColumns())
+    mockedFetchCapabilities
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject }))
+      .mockResolvedValueOnce(capabilities())
+    renderPracticeBoard()
+
+    expect(await screen.findByText('Todo task')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Створити задачу' })).not.toBeInTheDocument()
+    fail(new Error('Unavailable'))
+    await fireEvent.click(await screen.findByRole('button', { name: 'Повторити перевірку' }))
+    expect(await screen.findByRole('button', { name: 'Створити задачу' })).toBeInTheDocument()
+    expect(mockedFetchCapabilities).toHaveBeenCalledTimes(2)
+    expect(mockedCreatePracticeBoardItem).not.toHaveBeenCalled()
+  })
+
+  it.each([true, false])('uses the effective PRO default when stored default is %s', async (storedDefault) => {
+    mockedFetchPracticeBoards.mockResolvedValue([
+      { id: 1, title: 'Історичний список', is_default: false },
+      { id: 2, title: 'Ефективний список', is_default: storedDefault },
+    ])
+    mockedFetchPracticeBoardItems.mockResolvedValue(buildColumns())
+    mockedFetchCapabilities.mockResolvedValue(capabilities({
+      effective_default_board_id: 2,
+      writable_board_ids: [2],
+    }))
+    renderPracticeBoard()
+
+    expect(await screen.findByRole('heading', { name: 'Ефективний список' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Створити задачу' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Створити список' })).not.toBeInTheDocument()
+    await fireEvent.click(screen.getByRole('button', { name: 'Історичний список' }))
+    expect(await screen.findByText('Todo task')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Редагувати назву' })).not.toBeInTheDocument()
+    expect(mockedFetchCapabilities).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a rejected historical board readable and the default board editable', async () => {
     mockedFetchPracticeBoards.mockResolvedValue(buildBoards())
     mockedFetchPracticeBoardItems.mockResolvedValue(buildColumns())
+    mockedFetchCapabilities
+      .mockResolvedValueOnce(capabilities({ writable_board_ids: [1, 2] }))
+      .mockResolvedValueOnce(capabilities())
     mockedMovePracticeBoardItem.mockRejectedValue({
       response: { status: 403, data: { code: 'PRACTICE_BOARD_READ_ONLY' } },
     })
@@ -118,7 +208,7 @@ describe('SpecialistPracticeBoardView', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Дошка follow-up' }))
     await fireEvent.click(await screen.findByRole('button', { name: 'Взяти в роботу' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Дошка доступна лише для перегляду')
+    expect(await screen.findByText('Дошка доступна лише для перегляду.')).toBeInTheDocument()
     expect(screen.getByText('Todo task')).toBeInTheDocument()
     for (const name of ['Створити задачу', 'Редагувати назву', 'Редагувати', 'Взяти в роботу', 'Видалити']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
@@ -139,6 +229,7 @@ describe('SpecialistPracticeBoardView', () => {
     }))
     let finishNinth!: (columns: ReturnType<typeof buildColumns>) => void
     mockedFetchPracticeBoards.mockResolvedValue(tenBoards)
+    mockedFetchCapabilities.mockResolvedValue(capabilities({ writable_board_ids: tenBoards.map((board) => board.id) }))
     mockedFetchPracticeBoardItems.mockImplementation(async (boardId) => {
       if (boardId === '9') return new Promise((resolve) => { finishNinth = resolve })
       const columns = buildColumns()
@@ -269,6 +360,7 @@ describe('SpecialistPracticeBoardView', () => {
     await waitFor(() => {
       expect(mockedCreatePracticeBoard).toHaveBeenCalledWith({ title: 'Тиждень' })
       expect(mockedFetchPracticeBoardItems).toHaveBeenLastCalledWith('8')
+      expect(mockedFetchCapabilities).toHaveBeenCalledTimes(2)
     })
   })
 

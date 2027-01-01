@@ -27,7 +27,8 @@ import {
   updateSpecialistClientMaterial,
 } from '../lib/api'
 import TherapistClientsView from './TherapistClientsView.vue'
-import { createPracticeBoardItem, fetchPracticeBoards } from '../lib/specialistPracticeBoard'
+import { createPinia } from 'pinia'
+import { createPracticeBoardItem, fetchPracticeBoardCapabilities, type PracticeBoardCapabilities } from '../lib/specialistPracticeBoard'
 import { skipSpecialistSessionNote } from '../lib/specialistSessions'
 
 const mockToast = {
@@ -71,9 +72,7 @@ vi.mock('../lib/api', () => ({
 vi.mock('../lib/specialistPracticeBoard', async (importOriginal) => ({
   ...await importOriginal<typeof import('../lib/specialistPracticeBoard')>(),
   createPracticeBoardItem: vi.fn(),
-  fetchPracticeBoards: vi.fn(),
-  resolveDefaultPracticeBoardId: (boards: Array<{ id: number | string; is_default: boolean }>) =>
-    boards.find((b) => b.is_default)?.id ?? boards[0]?.id ?? null,
+  fetchPracticeBoardCapabilities: vi.fn(),
 }))
 vi.mock('../lib/specialistSessions', async () => {
   const actual = await vi.importActual<typeof import('../lib/specialistSessions')>('../lib/specialistSessions')
@@ -111,7 +110,15 @@ const mockedUploadClientMaterialAttachment = vi.mocked(uploadClientMaterialAttac
 const mockedUpdateClientRegularTime = vi.mocked(updateClientRegularTime)
 const mockedUpdateSpecialistClientMaterial = vi.mocked(updateSpecialistClientMaterial)
 const mockedCreatePracticeBoardItem = vi.mocked(createPracticeBoardItem)
-const mockedFetchPracticeBoards = vi.mocked(fetchPracticeBoards)
+const mockedFetchCapabilities = vi.mocked(fetchPracticeBoardCapabilities)
+const allowedBoardCapabilities: PracticeBoardCapabilities = {
+  policy_enabled: true,
+  can_create_board: false,
+  can_quick_add: true,
+  effective_default_board_id: 1,
+  writable_board_ids: [1],
+  reason: 'BOARD_LIMIT_REACHED',
+}
 const mockedSkipSpecialistSessionNote = vi.mocked(skipSpecialistSessionNote)
 
 const CLIENTS_URL = '/cabinet/clients/'
@@ -124,6 +131,7 @@ const noteReminderHref = (sessionId: number) => `/cabinet/sessions?returnTo=%2Fc
 function renderView() {
   return render(TherapistClientsView, {
     global: {
+      plugins: [createPinia()],
       stubs: {
         RouterLink: {
           props: ['to'],
@@ -399,7 +407,8 @@ describe('TherapistClientsView', () => {
     mockedUpdateSpecialistClientMaterial.mockReset()
     mockedUpdateSpecialistClientMaterial.mockResolvedValue({} as any)
     mockedCreatePracticeBoardItem.mockReset()
-    mockedFetchPracticeBoards.mockReset()
+    mockedFetchCapabilities.mockReset()
+    mockedFetchCapabilities.mockResolvedValue(allowedBoardCapabilities)
     mockedSkipSpecialistSessionNote.mockReset()
     mockedSkipSpecialistSessionNote.mockResolvedValue(undefined)
     mockToast.success.mockReset()
@@ -761,7 +770,6 @@ describe('TherapistClientsView', () => {
       throw new Error(`Unexpected apiGet call: ${url}`)
     })
     mockedCreatePracticeBoardItem.mockResolvedValue({ id: 901 } as any)
-    mockedFetchPracticeBoards.mockResolvedValue([{ id: 1, title: 'Main board', is_default: true }] as any)
 
     const { container } = renderView()
     const card = await waitFor(() => {
@@ -795,7 +803,7 @@ describe('TherapistClientsView', () => {
       const payload = mockedCreatePracticeBoardItem.mock.calls[0]?.[0] || {}
       expect(payload).not.toHaveProperty('source_type')
       expect(payload).not.toHaveProperty('source_id')
-      expect(mockedFetchPracticeBoards).toHaveBeenCalledTimes(1)
+      expect(mockedFetchCapabilities).toHaveBeenCalledTimes(1)
       expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Задачі».')
     })
   })
@@ -866,7 +874,23 @@ describe('TherapistClientsView', () => {
     } else {
       mockedCreatePracticeBoardItem.mockResolvedValue({ id: 902 } as any)
     }
-    mockedFetchPracticeBoards.mockResolvedValue([])
+    mockedFetchCapabilities.mockResolvedValueOnce({
+      ...allowedBoardCapabilities,
+      policy_enabled: false,
+      can_create_board: true,
+      effective_default_board_id: null,
+      writable_board_ids: [],
+      reason: null,
+    })
+    if (mode === 'read-only') {
+      mockedFetchCapabilities.mockResolvedValueOnce({
+        ...allowedBoardCapabilities,
+        can_quick_add: false,
+        effective_default_board_id: null,
+        writable_board_ids: [],
+        reason: 'PRACTICE_BOARD_READ_ONLY',
+      })
+    }
 
     const { container } = renderView()
     const card = await waitFor(() => {
@@ -905,7 +929,7 @@ describe('TherapistClientsView', () => {
       expect(quickAddSubmit).toBeDisabled()
       await fireEvent.keyDown(quickAddInput as HTMLInputElement, { key: 'Enter' })
       expect(mockedCreatePracticeBoardItem).toHaveBeenCalledTimes(1)
-      expect(quickAddButton).toBeDisabled()
+      expect(mockedFetchCapabilities).toHaveBeenCalledTimes(2)
       expect(mockToast.success).not.toHaveBeenCalled()
     } else {
       expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Задачі».')

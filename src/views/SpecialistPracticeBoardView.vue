@@ -109,8 +109,13 @@
       </button>
     </div>
     <div v-if="moveError" class="form-error">{{ moveError }}</div>
-    <p v-if="writeRestriction && (hasCurrentBoard || !creationDeniedByPlan)" class="muted" role="status">
-      {{ writeRestriction }}
+    <p v-if="capabilitiesLoading" class="muted" role="status">Перевіряємо доступ до запису…</p>
+    <div v-if="capabilitiesUnavailable" class="form-error" role="alert">
+      Не вдалося перевірити доступ до запису.
+      <button class="btn btn--ghost btn--sm" type="button" @click="refreshCapabilities()">Повторити перевірку</button>
+    </div>
+    <p v-if="(writeFeedback || writeRestriction) && !creationDeniedByPlan" class="muted" role="status">
+      {{ writeFeedback || writeRestriction }}
     </p>
 
     <LoadingSkeleton v-if="loading || itemsLoading" variant="card" :count="6" height="140px" />
@@ -119,7 +124,7 @@
       v-else-if="showEmptyBoardState"
       title="Поки що немає списків"
       :description="creationDeniedByPlan
-        ? 'Дошки практики входять до тарифу PRO.'
+        ? 'Дошки задач доступні на тарифі Pro'
         : canCreateBoard ? 'Створіть перший список, щоб додавати задачі та організовувати роботу.' : undefined"
     >
       <template #actions>
@@ -249,10 +254,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import EmptyState from '../components/EmptyState.vue'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import { useToast } from '../composables/useToast'
+import { usePracticeBoardCapabilities } from '../composables/usePracticeBoardCapabilities'
 import type { PracticeBoard, PracticeBoardColumns, PracticeBoardCreatePayload, PracticeBoardItem, PracticeBoardStatus } from '../lib/api'
 import {
   archivePracticeBoardItem,
@@ -260,6 +266,7 @@ import {
   createPracticeBoardItem,
   fetchPracticeBoardItems,
   fetchPracticeBoards,
+  getPracticeBoardRestrictionMessage,
   getPracticeBoardWriteFailure,
   movePracticeBoardItem,
   resolveDefaultPracticeBoardId,
@@ -336,9 +343,14 @@ const detailsItem = ref<PracticeBoardItem | null>(null)
 const boards = ref<PracticeBoard[]>([])
 const currentBoardId = ref<string | null>(null)
 const boardColumns = ref<PracticeBoardColumns>(createEmptyColumns())
-const readOnlyBoards = ref(new Map<string, string>())
-const globalWriteRestriction = ref('')
-const creationDeniedByPlan = ref(false)
+const writeFeedback = ref('')
+let selectionPinned = false
+const {
+  capabilities,
+  loading: capabilitiesLoading,
+  unavailable: capabilitiesUnavailable,
+  refresh: refreshCapabilities,
+} = usePracticeBoardCapabilities()
 
 const createBoardTitle = ref('')
 const renameBoardTitle = ref('')
@@ -351,9 +363,19 @@ const currentBoard = computed(() => boards.value.find((board) => String(board.id
 const currentBoardDisplayTitle = computed(() => displayBoardTitle(currentBoard.value?.title))
 const hasCurrentBoard = computed(() => Boolean(currentBoardId.value && currentBoard.value))
 const showEmptyBoardState = computed(() => !hasCurrentBoard.value)
-const writeRestriction = computed(() => globalWriteRestriction.value || readOnlyBoards.value.get(currentBoardId.value ?? '') || '')
-const canCreateBoard = computed(() => !loading.value && !boardError.value && !globalWriteRestriction.value)
-const canWriteCurrentBoard = computed(() => hasCurrentBoard.value && canCreateBoard.value && !itemsLoading.value && !writeRestriction.value)
+const currentBoardWritable = computed(() =>
+  capabilities.value?.writable_board_ids.some((id) => String(id) === currentBoardId.value) === true
+)
+const creationDeniedByPlan = computed(() => !hasCurrentBoard.value &&
+  capabilities.value?.policy_enabled === true && capabilities.value.reason === 'PRACTICE_BOARD_READ_ONLY')
+const writeRestriction = computed(() => {
+  const current = capabilities.value
+  if (!current || (hasCurrentBoard.value ? currentBoardWritable.value : current.can_create_board)) return ''
+  return getPracticeBoardRestrictionMessage(current.reason)
+})
+const canCreateBoard = computed(() => !loading.value && !boardError.value && capabilities.value?.can_create_board === true)
+const canWriteCurrentBoard = computed(() => hasCurrentBoard.value && !loading.value && !itemsLoading.value
+  && !boardError.value && currentBoardWritable.value)
 const writePending = computed(() => createPending.value || createBoardPending.value || renameBoardPending.value
   || editPending.value || archivePendingItemId.value !== null || movePending.value.size > 0)
 const primaryActionLabel = computed(() => {
@@ -461,6 +483,7 @@ function buildEditPayload() {
 
 async function submitEdit(itemId: number | string) {
   if (!canWriteCurrentBoard.value || editPending.value) return
+  writeFeedback.value = ''
   editError.value = ''
   const payload = buildEditPayload()
   if (!payload) {
@@ -504,6 +527,7 @@ function isArchivePending(itemId: number | string) {
 
 async function confirmArchive(itemId: number | string) {
   if (!canWriteCurrentBoard.value || isArchivePending(itemId)) return
+  writeFeedback.value = ''
   archiveError.value = ''
   archivePendingItemId.value = toPendingKey(itemId)
   try {
@@ -571,7 +595,10 @@ function resolveCurrentBoardId(nextBoards: PracticeBoard[]) {
   }
   const hasCurrent = currentBoardId.value && nextBoards.some((board) => String(board.id) === currentBoardId.value)
   if (hasCurrent) return
-  const resolved = resolveDefaultPracticeBoardId(nextBoards)
+  const preferred = capabilities.value?.effective_default_board_id
+  const resolved = nextBoards.some((board) => String(board.id) === String(preferred))
+    ? preferred
+    : resolveDefaultPracticeBoardId(nextBoards)
   if (resolved !== null && resolved !== undefined) {
     currentBoardId.value = String(resolved)
     return
@@ -609,8 +636,10 @@ async function loadBoardItems() {
 async function loadPage() {
   loading.value = true
   boardError.value = ''
+  const boardsRequest = loadBoards()
+  void refreshCapabilities()
   try {
-    await loadBoards()
+    await boardsRequest
     await loadBoardItems()
   } catch {
     boardError.value = 'Не вдалося завантажити задачі.'
@@ -619,13 +648,15 @@ async function loadPage() {
   }
 }
 
-async function selectBoard(boardId: number | string) {
+async function selectBoard(boardId: number | string, explicit = true) {
   const nextId = String(boardId)
   if (nextId === currentBoardId.value || writePending.value) return
+  if (explicit) selectionPinned = true
   currentBoardId.value = nextId
   boardColumns.value = createEmptyColumns()
   boardError.value = ''
   moveError.value = ''
+  writeFeedback.value = ''
   closeBoardEditors()
   try {
     await loadBoardItems()
@@ -642,22 +673,18 @@ function closeBoardEditors() {
   closeArchiveConfirm()
 }
 
-function explainWriteFailure(error: unknown, fallback: string, creatingBoard = false) {
+function explainWriteFailure(error: unknown, fallback: string) {
   const failure = getPracticeBoardWriteFailure(error)
   if (!failure) return fallback
-  if (failure.scope === 'account' || (creatingBoard && failure.scope === 'board')) {
-    globalWriteRestriction.value = failure.message
-    creationDeniedByPlan.value = failure.scope === 'board'
-  } else if (failure.scope === 'board' && currentBoardId.value) {
-    readOnlyBoards.value.set(currentBoardId.value, failure.message)
-  }
-  if (failure.scope === 'limit') return failure.message
+  writeFeedback.value = failure.message
   closeBoardEditors()
+  void refreshCapabilities(true)
   return ''
 }
 
 async function submitCreateBoard() {
   if (!canCreateBoard.value || createBoardPending.value) return
+  writeFeedback.value = ''
   boardFormError.value = ''
   const title = createBoardTitle.value.trim()
   if (!title) {
@@ -668,13 +695,15 @@ async function submitCreateBoard() {
   createBoardPending.value = true
   try {
     const created = await createPracticeBoard({ title })
+    selectionPinned = true
+    const refresh = refreshCapabilities(true)
     await loadBoards()
     currentBoardId.value = String(created.id)
     createBoardTitle.value = ''
     showCreateBoardForm.value = false
-    await loadBoardItems()
+    await Promise.all([loadBoardItems(), refresh])
   } catch (error) {
-    boardFormError.value = explainWriteFailure(error, 'Не вдалося створити список.', true)
+    boardFormError.value = explainWriteFailure(error, 'Не вдалося створити список.')
   } finally {
     createBoardPending.value = false
   }
@@ -682,6 +711,7 @@ async function submitCreateBoard() {
 
 async function submitRenameBoard() {
   if (!canWriteCurrentBoard.value || renameBoardPending.value) return
+  writeFeedback.value = ''
   boardFormError.value = ''
   const boardId = currentBoardId.value
   const title = renameBoardTitle.value.trim()
@@ -722,6 +752,7 @@ function createPayloadFromDraft(): PracticeBoardCreatePayload | null {
 
 async function submitCreate() {
   if (!canWriteCurrentBoard.value || createPending.value) return
+  writeFeedback.value = ''
   createError.value = ''
   moveError.value = ''
   const payload = createPayloadFromDraft()
@@ -745,6 +776,7 @@ async function submitCreate() {
 
 async function moveItem(itemId: number | string, status: PracticeBoardStatus) {
   if (!canWriteCurrentBoard.value || isMovePending(itemId)) return
+  writeFeedback.value = ''
   moveError.value = ''
   setMovePending(itemId, true)
   try {
@@ -759,6 +791,12 @@ async function moveItem(itemId: number | string, status: PracticeBoardStatus) {
 
 onMounted(async () => {
   await loadPage()
+})
+
+watch(() => capabilities.value?.effective_default_board_id, (id) => {
+  if (!selectionPinned && id != null && boards.value.some((board) => String(board.id) === String(id))) {
+    void selectBoard(id, false)
+  }
 })
 </script>
 
