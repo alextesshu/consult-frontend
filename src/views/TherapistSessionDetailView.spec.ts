@@ -69,7 +69,8 @@ vi.mock('../lib/api', () => ({
   uploadSessionPaymentProof: vi.fn(),
   updateSpecialistSessionMeeting: vi.fn(),
 }))
-vi.mock('../lib/specialistPracticeBoard', () => ({
+vi.mock('../lib/specialistPracticeBoard', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../lib/specialistPracticeBoard')>(),
   createPracticeBoardItem: vi.fn(),
   fetchPracticeBoards: vi.fn(),
   resolveDefaultPracticeBoardId: (boards: Array<{ id: number | string; is_default: boolean }>) =>
@@ -1094,21 +1095,28 @@ describe('TherapistSessionDetailView', () => {
     expect(mockedCreatePracticeBoardItem).not.toHaveBeenCalled()
   })
 
-  it('creates board task from session quick-add without board_id when no board exists yet', async () => {
+  it.each(['legacy', 'read-only'] as const)('handles %s session quick-add without a board', async (mode) => {
     const sessionDetail = buildSession({
       id: 42,
       client: 77,
       status: 'CONFIRMED',
     })
     mockDetailContext(() => sessionDetail)
-    mockedCreatePracticeBoardItem.mockResolvedValue({ id: 902 } as any)
+    if (mode === 'read-only') {
+      mockedCreatePracticeBoardItem.mockRejectedValue({ response: { status: 403, data: { code: 'PRACTICE_BOARD_READ_ONLY' } } })
+    } else {
+      mockedCreatePracticeBoardItem.mockResolvedValue({ id: 902 } as any)
+    }
     mockedFetchPracticeBoards.mockResolvedValue([])
 
     renderView()
 
-    await fireEvent.click(await screen.findByRole('button', { name: '\u0414\u043e\u0434\u0430\u0442\u0438 \u043d\u0430 \u0434\u043e\u0448\u043a\u0443' }))
-    await fireEvent.update(screen.getByLabelText('\u041d\u0430\u0437\u0432\u0430 \u0437\u0430\u0434\u0430\u0447\u0456'), 'No-board custom task')
-    await fireEvent.click(screen.getByRole('button', { name: '\u0414\u043e\u0434\u0430\u0442\u0438' }))
+    const quickAdd = await screen.findByRole('button', { name: 'Додати на дошку' })
+    await fireEvent.click(quickAdd)
+    const input = screen.getByLabelText('Назва задачі')
+    const submit = screen.getByRole('button', { name: 'Додати' })
+    await fireEvent.update(input, 'No-board custom task')
+    await fireEvent.click(submit)
 
     await waitFor(() => {
       expect(mockedCreatePracticeBoardItem).toHaveBeenCalledWith({
@@ -1118,10 +1126,17 @@ describe('TherapistSessionDetailView', () => {
         source_type: 'session',
         source_id: 42,
       })
-      expect(mockToast.success).toHaveBeenCalledWith(
-        'Задачу додано. Вона доступна в розділі «Задачі».'
-      )
     })
+    if (mode === 'read-only') {
+      expect(await screen.findByText('Дошка доступна лише для перегляду.')).toBeInTheDocument()
+      expect(submit).toBeDisabled()
+      await fireEvent.keyDown(input, { key: 'Enter' })
+      expect(mockedCreatePracticeBoardItem).toHaveBeenCalledTimes(1)
+      expect(quickAdd).toBeDisabled()
+      expect(mockToast.success).not.toHaveBeenCalled()
+    } else {
+      expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Задачі».')
+    }
   })
 
   it.each(['REVIEW_PAYMENT', 'UPLOAD_PAYMENT_PROOF', 'CONFIRM_PAYMENT'] as const)(

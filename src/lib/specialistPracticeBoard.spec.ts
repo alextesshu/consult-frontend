@@ -6,6 +6,7 @@ import {
   createPracticeBoardItem,
   fetchPracticeBoardItems,
   fetchPracticeBoards,
+  getPracticeBoardWriteFailure,
   isBoardLimitReachedError,
   movePracticeBoardItem,
   normalizePracticeBoardColumns,
@@ -29,6 +30,28 @@ describe('specialistPracticeBoard', () => {
     mockedApiGet.mockReset()
     mockedApiPatch.mockReset()
     mockedApiPost.mockReset()
+  })
+
+  it('accepts an explicit empty board without retrying through a write', async () => {
+    mockedApiGet.mockResolvedValue({
+      board: null,
+      columns: { todo: { items: [] }, in_progress: { items: [] }, done: { items: [] } },
+    })
+
+    await expect(fetchPracticeBoardItems('7')).resolves.toEqual({ todo: [], in_progress: [], done: [] })
+    expect(mockedApiGet).toHaveBeenCalledTimes(1)
+    expect(mockedApiPost).not.toHaveBeenCalled()
+    expect(mockedApiPatch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [403, 'PRACTICE_BOARD_READ_ONLY', 'board'],
+    [403, 'BILLING_RESTRICTED', 'account'],
+    [403, 'BILLING_GRACE', 'account'],
+    [403, 'SUSPENDED', 'account'],
+    [409, 'BOARD_LIMIT_REACHED', 'limit'],
+  ])('classifies HTTP %i %s by scope', (status, code, scope) => {
+    expect(getPracticeBoardWriteFailure({ response: { status, data: { code } } })).toMatchObject({ scope })
   })
 
   it('normalizes flat list response into three columns', () => {

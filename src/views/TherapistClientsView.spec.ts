@@ -68,7 +68,8 @@ vi.mock('../lib/api', () => ({
   updateClientRegularTime: vi.fn(),
   updateSpecialistClientMaterial: vi.fn(),
 }))
-vi.mock('../lib/specialistPracticeBoard', () => ({
+vi.mock('../lib/specialistPracticeBoard', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../lib/specialistPracticeBoard')>(),
   createPracticeBoardItem: vi.fn(),
   fetchPracticeBoards: vi.fn(),
   resolveDefaultPracticeBoardId: (boards: Array<{ id: number | string; is_default: boolean }>) =>
@@ -843,7 +844,7 @@ describe('TherapistClientsView', () => {
     expect(mockedCreatePracticeBoardItem).not.toHaveBeenCalled()
   })
 
-  it('creates board task from client quick-add without board_id when no board exists yet', async () => {
+  it.each(['legacy', 'read-only'] as const)('handles %s client quick-add without a board', async (mode) => {
     mockedApiGet.mockImplementation(async (url) => {
       if (url === CLIENTS_URL)
         return [
@@ -860,7 +861,11 @@ describe('TherapistClientsView', () => {
       if (url === REMINDERS_URL) return []
       throw new Error(`Unexpected apiGet call: ${url}`)
     })
-    mockedCreatePracticeBoardItem.mockResolvedValue({ id: 902 } as any)
+    if (mode === 'read-only') {
+      mockedCreatePracticeBoardItem.mockRejectedValue({ response: { status: 403, data: { code: 'PRACTICE_BOARD_READ_ONLY' } } })
+    } else {
+      mockedCreatePracticeBoardItem.mockResolvedValue({ id: 902 } as any)
+    }
     mockedFetchPracticeBoards.mockResolvedValue([])
 
     const { container } = renderView()
@@ -894,8 +899,17 @@ describe('TherapistClientsView', () => {
       const payload = mockedCreatePracticeBoardItem.mock.calls[0]?.[0] || {}
       expect(payload).not.toHaveProperty('source_type')
       expect(payload).not.toHaveProperty('source_id')
-      expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Задачі».')
     })
+    if (mode === 'read-only') {
+      expect(await screen.findByText('Дошка доступна лише для перегляду.')).toBeInTheDocument()
+      expect(quickAddSubmit).toBeDisabled()
+      await fireEvent.keyDown(quickAddInput as HTMLInputElement, { key: 'Enter' })
+      expect(mockedCreatePracticeBoardItem).toHaveBeenCalledTimes(1)
+      expect(quickAddButton).toBeDisabled()
+      expect(mockToast.success).not.toHaveBeenCalled()
+    } else {
+      expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Задачі».')
+    }
   })
 
   it('loads private history from metadata endpoint and renders continuation actions', async () => {

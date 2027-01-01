@@ -12,6 +12,7 @@ import {
   type PracticeBoardStatus,
   type PracticeBoardUpdatePayload,
 } from './api'
+import { getBookingErrorMessage } from './bookingCopy'
 
 type PracticeBoardFlatResponse = {
   items?: unknown
@@ -178,6 +179,23 @@ export function isBoardLimitReachedError(error: unknown): boolean {
   const data = (error as any)?.response?.data
   const status = (error as any)?.response?.status
   return status === 409 && data?.code === 'BOARD_LIMIT_REACHED'
+}
+
+export function getPracticeBoardWriteFailure(error: unknown) {
+  const response = (error as { response?: { status?: number; data?: { code?: string } } })?.response
+  if (isBoardLimitReachedError(error)) {
+    return { scope: 'limit', message: 'Ліміт списків для вашого тарифу вичерпано.' } as const
+  }
+  if (response?.status !== 403) return null
+
+  const code = response.data?.code
+  if (code === 'PRACTICE_BOARD_READ_ONLY') {
+    return { scope: 'board', message: 'Дошка доступна лише для перегляду.' } as const
+  }
+  if (code === 'BILLING_RESTRICTED' || code === 'SUSPENDED' || code === 'BILLING_GRACE') {
+    return { scope: 'account', message: getBookingErrorMessage(error, 'Запис недоступний.') } as const
+  }
+  return null
 }
 
 export function normalizePracticeBoardColumns(payload: unknown): PracticeBoardColumns {

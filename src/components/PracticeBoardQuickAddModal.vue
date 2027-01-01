@@ -16,14 +16,15 @@
           type="text"
           maxlength="255"
           :placeholder="placeholder"
+          :disabled="writeBlocked"
           @keydown.enter.prevent="submit"
         />
       </label>
 
-      <div v-if="fieldError || error" class="form-error">{{ fieldError || error }}</div>
+      <div v-if="fieldError || error" class="form-error" role="alert">{{ fieldError || error }}</div>
 
       <div class="quick-add-modal__actions">
-        <button class="btn btn--sm" type="button" :disabled="pending" @click="submit">
+        <button class="btn btn--sm" type="button" :disabled="pending || writeBlocked" @click="submit">
           {{ pending ? 'Додаємо…' : 'Додати' }}
         </button>
         <button class="btn btn--ghost btn--sm" type="button" :disabled="pending" @click="emit('cancel')">
@@ -41,12 +42,14 @@ const props = withDefaults(
   defineProps<{
     open: boolean
     pending?: boolean
+    writeBlocked?: boolean
     error?: string
     subtitle?: string
     placeholder?: string
   }>(),
   {
     pending: false,
+    writeBlocked: false,
     error: '',
     subtitle: '',
     placeholder: 'Наприклад, "Підготувати презентацію для клієнта"',
@@ -68,6 +71,7 @@ function resetForm() {
 }
 
 function submit() {
+  if (props.pending || props.writeBlocked) return
   const normalized = titleDraft.value.trim()
   if (!normalized) {
     fieldError.value = 'Вкажіть назву задачі.'

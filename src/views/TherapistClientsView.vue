@@ -1518,7 +1518,8 @@
               <button
                 class="btn btn--ghost btn--sm"
                 type="button"
-                :disabled="!relationClientId(client) || isQuickAddLoading(relationClientId(client))"
+                :disabled="quickAddWriteBlocked || !relationClientId(client) || isQuickAddLoading(relationClientId(client))"
+                :title="quickAddWriteBlocked ? quickAddModalError : undefined"
                 @click="openClientPracticeBoardModal(relationClientId(client))"
               >
                 {{ isQuickAddLoading(relationClientId(client)) ? 'Додаємо…' : 'Додати задачу' }}
@@ -1553,6 +1554,7 @@
     <PracticeBoardQuickAddModal
       :open="quickAddModalOpen"
       :pending="isQuickAddLoading(quickAddDraftClientId || 0)"
+      :write-blocked="quickAddWriteBlocked"
       :error="quickAddModalError"
       subtitle="Сформулюйте наступний крок по клієнту."
       @cancel="closeClientPracticeBoardModal"
@@ -3015,6 +3017,7 @@ import { openClientWorkbookWindow } from '../lib/workbookWindow'
 import { useToast } from '../composables/useToast'
 import {
   createPracticeBoardItem,
+  getPracticeBoardWriteFailure,
   fetchPracticeBoards,
   resolveDefaultPracticeBoardId,
 } from '../lib/specialistPracticeBoard'
@@ -3343,6 +3346,7 @@ const journalSaving = ref<Set<number>>(new Set())
 const quickAddLoading = ref<Set<number>>(new Set())
 const quickAddModalOpen = ref(false)
 const quickAddModalError = ref('')
+const quickAddWriteBlocked = ref(false)
 const quickAddDraftClientId = ref<number | null>(null)
 const notesLoading = ref(false)
 const remindersError = ref('')
@@ -7325,7 +7329,7 @@ async function saveClientJournal(clientId: number) {
 }
 
 function openClientPracticeBoardModal(clientId: number) {
-  if (!clientId || isQuickAddLoading(clientId)) return
+  if (!clientId || isQuickAddLoading(clientId) || quickAddWriteBlocked.value) return
   quickAddDraftClientId.value = clientId
   quickAddModalError.value = ''
   quickAddModalOpen.value = true
@@ -7333,7 +7337,7 @@ function openClientPracticeBoardModal(clientId: number) {
 
 function closeClientPracticeBoardModal() {
   if (isQuickAddLoading(quickAddDraftClientId.value || 0)) return
-  quickAddModalError.value = ''
+  if (!quickAddWriteBlocked.value) quickAddModalError.value = ''
   quickAddModalOpen.value = false
   quickAddDraftClientId.value = null
 }
@@ -7344,7 +7348,7 @@ async function submitClientPracticeBoardQuickAdd(title: string) {
 }
 
 async function addClientToPracticeBoard(clientId: number, title: string) {
-  if (!clientId || isQuickAddLoading(clientId)) return
+  if (!clientId || isQuickAddLoading(clientId) || quickAddWriteBlocked.value) return
   setQuickAddLoading(clientId, true)
   quickAddModalError.value = ''
   try {
@@ -7358,11 +7362,10 @@ async function addClientToPracticeBoard(clientId: number, title: string) {
     quickAddModalOpen.value = false
     quickAddDraftClientId.value = null
     toast.success('Задачу додано. Вона доступна в розділі «Задачі».')
-  } catch (err: any) {
-    quickAddModalError.value = getApiErrorMessage(
-      err,
-      'Не вдалося додати задачу.'
-    )
+  } catch (err) {
+    const failure = getPracticeBoardWriteFailure(err)
+    quickAddWriteBlocked.value = failure !== null && failure.scope !== 'limit'
+    quickAddModalError.value = failure?.message ?? getApiErrorMessage(err, 'Не вдалося додати задачу.')
   } finally {
     setQuickAddLoading(clientId, false)
   }

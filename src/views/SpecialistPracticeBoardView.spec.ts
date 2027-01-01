@@ -16,16 +16,14 @@ const mockToast = {
   success: vi.fn(),
 }
 
-vi.mock('../lib/specialistPracticeBoard', () => ({
+vi.mock('../lib/specialistPracticeBoard', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../lib/specialistPracticeBoard')>(),
   archivePracticeBoardItem: vi.fn(),
   createPracticeBoard: vi.fn(),
   createPracticeBoardItem: vi.fn(),
   fetchPracticeBoardItems: vi.fn(),
   fetchPracticeBoards: vi.fn(),
-  isBoardLimitReachedError: (error: any) => error?.response?.status === 409 && error?.response?.data?.code === 'BOARD_LIMIT_REACHED',
   movePracticeBoardItem: vi.fn(),
-  resolveDefaultPracticeBoardId: (boards: Array<{ id: number | string; is_default: boolean }>) =>
-    boards.find((b) => b.is_default)?.id ?? boards[0]?.id ?? null,
   updatePracticeBoard: vi.fn(),
   updatePracticeBoardItem: vi.fn(),
 }))
@@ -89,6 +87,76 @@ describe('SpecialistPracticeBoardView', () => {
     mockedUpdatePracticeBoardItem.mockReset()
     mockedArchivePracticeBoardItem.mockReset()
     mockToast.success.mockReset()
+  })
+
+  it('shows the PRO empty state after an authoritative creation denial', async () => {
+    mockedFetchPracticeBoards.mockResolvedValue([])
+    mockedCreatePracticeBoard.mockRejectedValue({
+      response: { status: 403, data: { code: 'PRACTICE_BOARD_READ_ONLY' } },
+    })
+
+    renderPracticeBoard()
+    await screen.findByText('Поки що немає списків')
+    await fireEvent.click(screen.getAllByRole('button', { name: 'Створити список' })[0]!)
+    await fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
+
+    expect(await screen.findByText('Дошки практики входять до тарифу PRO.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Створити список|Зберегти/ })).not.toBeInTheDocument()
+    expect(mockedFetchPracticeBoardItems).not.toHaveBeenCalled()
+    expect(mockedCreatePracticeBoard).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a rejected historical board readable and the default board editable', async () => {
+    mockedFetchPracticeBoards.mockResolvedValue(buildBoards())
+    mockedFetchPracticeBoardItems.mockResolvedValue(buildColumns())
+    mockedMovePracticeBoardItem.mockRejectedValue({
+      response: { status: 403, data: { code: 'PRACTICE_BOARD_READ_ONLY' } },
+    })
+
+    renderPracticeBoard()
+    await screen.findByText('Todo task')
+    await fireEvent.click(screen.getByRole('button', { name: 'Дошка follow-up' }))
+    await fireEvent.click(await screen.findByRole('button', { name: 'Взяти в роботу' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Дошка доступна лише для перегляду')
+    expect(screen.getByText('Todo task')).toBeInTheDocument()
+    for (const name of ['Створити задачу', 'Редагувати назву', 'Редагувати', 'Взяти в роботу', 'Видалити']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    }
+    await fireEvent.click(screen.getByRole('button', { name: 'Деталі' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Todo description')
+    await fireEvent.click(screen.getByRole('button', { name: 'Скасувати' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Основна дошка' }))
+    expect(await screen.findByRole('button', { name: 'Редагувати назву' })).toBeInTheDocument()
+    expect(mockedMovePracticeBoardItem).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows all ten boards and ignores stale item responses when switching quickly', async () => {
+    const tenBoards = Array.from({ length: 10 }, (_, index) => ({
+      id: index + 1,
+      title: `Список ${index + 1}`,
+      is_default: index === 0,
+    }))
+    let finishNinth!: (columns: ReturnType<typeof buildColumns>) => void
+    mockedFetchPracticeBoards.mockResolvedValue(tenBoards)
+    mockedFetchPracticeBoardItems.mockImplementation(async (boardId) => {
+      if (boardId === '9') return new Promise((resolve) => { finishNinth = resolve })
+      const columns = buildColumns()
+      columns.todo[0].title = `Task from board ${boardId}`
+      return columns
+    })
+
+    renderPracticeBoard()
+    await screen.findByText('Task from board 1')
+    expect(screen.getAllByRole('button', { name: /^Список \d+$/ })).toHaveLength(10)
+    await fireEvent.click(screen.getByRole('button', { name: 'Список 9' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Список 10' }))
+    expect(await screen.findByText('Task from board 10')).toBeInTheDocument()
+    finishNinth(buildColumns())
+    await waitFor(() => {
+      expect(screen.queryByText('Todo task')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Список 10' })).toHaveAttribute('aria-pressed', 'true')
+    })
   })
 
   it('loads boards and resolves current board from default', async () => {
