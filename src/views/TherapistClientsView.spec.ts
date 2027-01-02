@@ -809,7 +809,7 @@ describe('TherapistClientsView', () => {
       expect(payload).not.toHaveProperty('source_type')
       expect(payload).not.toHaveProperty('source_id')
       expect(mockedFetchCapabilities).toHaveBeenCalledTimes(1)
-      expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Задачі».')
+      expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Завдання».')
       expect(quickAddButton).toHaveFocus()
     })
   })
@@ -995,7 +995,7 @@ describe('TherapistClientsView', () => {
       expect(mockedFetchCapabilities).toHaveBeenCalledTimes(2)
       expect(mockToast.success).not.toHaveBeenCalled()
     } else {
-      expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Задачі».')
+      expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Завдання».')
     }
   })
 

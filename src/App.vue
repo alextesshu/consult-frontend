@@ -601,7 +601,7 @@
             <span class="footer__text">Запити без реєстрації</span>
             <span class="footer__text">Сесії та календар</span>
             <span class="footer__text">Власний блог</span>
-            <span class="footer__text">Задачі</span>
+            <span class="footer__text">Завдання</span>
             <RouterLink class="footer__link" to="/pricing">Без комісій</RouterLink>
           </section>
           <section class="footer__column" aria-labelledby="footer-specialists-title">
@@ -827,7 +827,7 @@ const specialistSidebarBaseItems: SpecialistSidebarItem[] = [
     to: '/cabinet/external-sessions#guest-requests',
     match: ['/cabinet/external-sessions', '/cabinet/inquiries'],
   },
-  { label: 'Задачі', to: '/cabinet/practice-board', match: ['/cabinet/practice-board'] },
+  { label: 'Завдання', to: '/cabinet/practice-board', match: ['/cabinet/practice-board'] },
   { label: 'Відгуки', to: '/cabinet/reviews', match: ['/cabinet/reviews'] },
   { label: 'Чати', to: '/cabinet/chat', match: ['/cabinet/chat'] },
   { label: 'Власний блог', to: '/cabinet/journal', match: ['/cabinet/journal'] },
