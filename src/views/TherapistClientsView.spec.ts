@@ -1,4 +1,4 @@
-﻿import { fireEvent, render, screen, waitFor, within } from '@testing-library/vue'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   apiGet,
@@ -769,30 +769,35 @@ describe('TherapistClientsView', () => {
       if (url === REMINDERS_URL) return []
       throw new Error(`Unexpected apiGet call: ${url}`)
     })
-    mockedCreatePracticeBoardItem.mockResolvedValue({ id: 901 } as any)
+    const write = deferred<Awaited<ReturnType<typeof createPracticeBoardItem>>>()
+    mockedCreatePracticeBoardItem.mockReturnValue(write.promise)
 
     const { container } = renderView()
-    const card = await waitFor(() => {
-      const node = container.querySelector('.client-card')
-      expect(node).toBeInstanceOf(HTMLElement)
-      return node as HTMLElement
-    })
-    await openAccordionSection(card, 'Керування клієнтом')
-
-    const quickAddButton = await waitFor(() => {
-      const button = screen.getByRole('button', { name: 'Додати задачу' })
-      expect(button).toBeInstanceOf(HTMLButtonElement)
-      return button as HTMLButtonElement
-    })
-
+    const { clientsPanel } = getPanels(container)
+    await selectClientRowByName(clientsPanel, 'Test Client')
+    const card = await screen.findByRole('dialog', { name: 'Картка клієнта' })
+    const quickAddButton = within(card).getByRole('button', { name: 'Додати задачу' })
+    expect(quickAddButton).toBeVisible()
+    expect(quickAddButton.closest('.client-management-modal__header-actions')).not.toBeNull()
+    const legacyCard = requireHTMLElement(container.querySelector('.client-detail--legacy-cache'), 'legacy client card')
+    await openAccordionSection(legacyCard, 'Керування клієнтом')
+    expect(within(legacyCard).queryByRole('button', { name: 'Додати задачу' })).not.toBeInTheDocument()
     await fireEvent.click(quickAddButton)
-    const quickAddModal = await screen.findByRole('dialog')
+    const quickAddModal = await screen.findByRole('dialog', { name: 'Додати задачу' })
     const quickAddInput = quickAddModal.querySelector('.quick-add-modal__content input.input')
     const quickAddSubmit = quickAddModal.querySelector('.quick-add-modal__actions .btn')
     expect(quickAddInput).toBeInstanceOf(HTMLInputElement)
     expect(quickAddSubmit).toBeInstanceOf(HTMLButtonElement)
+    await waitFor(() => expect(quickAddInput).toHaveFocus())
+    expect(card).toHaveAttribute('inert')
+    await fireEvent.keyDown(quickAddInput!, { key: 'Tab', shiftKey: true })
+    expect(within(quickAddModal).getByRole('button', { name: 'Скасувати' })).toHaveFocus()
     await fireEvent.update(quickAddInput as HTMLInputElement, 'Client follow-up task')
     await fireEvent.click(quickAddSubmit as HTMLButtonElement)
+    expect(quickAddSubmit).toBeDisabled()
+    await fireEvent.keyDown(quickAddInput!, { key: 'Enter' })
+    expect(mockedCreatePracticeBoardItem).toHaveBeenCalledTimes(1)
+    write.resolve({ id: 901 } as Awaited<ReturnType<typeof createPracticeBoardItem>>)
 
     await waitFor(() => {
       expect(mockedCreatePracticeBoardItem).toHaveBeenCalledWith({
@@ -805,6 +810,82 @@ describe('TherapistClientsView', () => {
       expect(payload).not.toHaveProperty('source_id')
       expect(mockedFetchCapabilities).toHaveBeenCalledTimes(1)
       expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Задачі».')
+      expect(quickAddButton).toHaveFocus()
+    })
+  })
+
+  it('blocks submission on capabilities failure and read-only retry, and returns focus on Escape', async () => {
+    mockedApiGet.mockImplementation(async (url) => {
+      if (url === CLIENTS_URL)
+        return [{ id: 1, client_id: 44, state: 'ACTIVE', last_session_at: null, upcoming_count: 0, client_display_name: 'Test Client' }]
+      return []
+    })
+    mockedFetchCapabilities.mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce({
+      ...allowedBoardCapabilities,
+      can_quick_add: false,
+      reason: 'PRACTICE_BOARD_READ_ONLY',
+    })
+
+    const { clientsPanel } = getPanels(renderView().container)
+    await selectClientRowByName(clientsPanel, 'Test Client')
+    const card = await screen.findByRole('dialog', { name: 'Картка клієнта' })
+    const trigger = within(card).getByRole('button', { name: 'Додати задачу' })
+    await fireEvent.click(trigger)
+    const dialog = await screen.findByRole('dialog', { name: 'Додати задачу' })
+    const retry = await within(dialog).findByRole('button', { name: 'Повторити перевірку' })
+    const input = within(dialog).getByRole('textbox', { name: 'Назва задачі' })
+    const submit = within(dialog).getByRole('button', { name: /^Додати$/ })
+    expect(input).toBeDisabled()
+    expect(submit).toBeDisabled()
+    await fireEvent.click(retry)
+    expect(await within(dialog).findByText('Дошка доступна лише для перегляду.')).toBeInTheDocument()
+    expect(mockedFetchCapabilities).toHaveBeenCalledTimes(2)
+    await fireEvent.keyDown(input, { key: 'Enter' })
+    expect(submit).toBeDisabled()
+    expect(mockedCreatePracticeBoardItem).not.toHaveBeenCalled()
+    expect(mockedApiPost).not.toHaveBeenCalled()
+    await fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Додати задачу' })).not.toBeInTheDocument()
+    expect(card).not.toHaveAttribute('inert')
+    expect(trigger).toHaveFocus()
+  })
+
+  it.each([
+    { scenario: 'linked manual', manual: true, accountId: 44, state: 'ACTIVE', enabled: true },
+    { scenario: 'unlinked manual', manual: true, accountId: null, state: 'ACTIVE', enabled: false },
+    { scenario: 'manual with unavailable relation', manual: true, accountId: 45, state: 'ACTIVE', enabled: false },
+    { scenario: 'manual with archived relation', manual: true, accountId: 44, state: 'ARCHIVED', enabled: false },
+    { scenario: 'archived registered', manual: false, accountId: 44, state: 'ARCHIVED', enabled: false },
+  ])('handles Quick Add for $scenario clients', async ({ manual, accountId, state, enabled }) => {
+    mockedApiGet.mockImplementation(async (url) => {
+      if (url === CLIENTS_URL)
+        return [{ id: 2, client_id: 44, state, last_session_at: null, upcoming_count: 0, client_display_name: 'Registered Client' }]
+      if (url === CLIENT_RECORDS_URL && manual)
+        return [manualClientRecord({ id: 600, user_id: accountId, has_account: accountId !== null, display_name: 'Manual Client' })]
+      return []
+    })
+    mockedCreatePracticeBoardItem.mockResolvedValue({ id: 901 } as Awaited<ReturnType<typeof createPracticeBoardItem>>)
+    const { clientsPanel } = getPanels(renderView().container)
+    if (!manual && state === 'ARCHIVED') {
+      await fireEvent.click(requireHTMLElement(clientsPanel.querySelector('.filters button'), 'all clients filter'))
+    }
+    await selectClientRowByName(clientsPanel, manual ? 'Manual Client' : 'Registered Client')
+    const card = await screen.findByRole('dialog', { name: 'Картка клієнта' })
+    const trigger = within(card).getByRole('button', { name: 'Додати задачу' })
+    if (!enabled) {
+      expect(trigger).toBeDisabled()
+      expect(mockedFetchCapabilities).not.toHaveBeenCalled()
+      return
+    }
+    await fireEvent.click(trigger)
+    const dialog = await screen.findByRole('dialog', { name: 'Додати задачу' })
+    await fireEvent.update(within(dialog).getByRole('textbox', { name: 'Назва задачі' }), 'Linked task')
+    await fireEvent.click(within(dialog).getByRole('button', { name: /^Додати$/ }))
+    expect(mockedCreatePracticeBoardItem).toHaveBeenCalledTimes(1)
+    expect(mockedCreatePracticeBoardItem).toHaveBeenCalledWith({
+      board_id: 1,
+      title: 'Linked task',
+      related_client_id: 44,
     })
   })
 
@@ -827,21 +908,12 @@ describe('TherapistClientsView', () => {
     })
 
     const { container } = renderView()
-    const card = await waitFor(() => {
-      const node = container.querySelector('.client-card')
-      expect(node).toBeInstanceOf(HTMLElement)
-      return node as HTMLElement
-    })
-    await openAccordionSection(card, 'Керування клієнтом')
-
-    const quickAddButton = await waitFor(() => {
-      const button = screen.getByRole('button', { name: 'Додати задачу' })
-      expect(button).toBeInstanceOf(HTMLButtonElement)
-      return button as HTMLButtonElement
-    })
-
+    const { clientsPanel } = getPanels(container)
+    await selectClientRowByName(clientsPanel, 'Test Client')
+    const card = await screen.findByRole('dialog', { name: 'Картка клієнта' })
+    const quickAddButton = within(card).getByRole('button', { name: 'Додати задачу' })
     await fireEvent.click(quickAddButton)
-    const quickAddModal = await screen.findByRole('dialog')
+    const quickAddModal = await screen.findByRole('dialog', { name: 'Додати задачу' })
     const quickAddSubmit = quickAddModal.querySelector('.quick-add-modal__actions .btn')
     expect(quickAddSubmit).toBeInstanceOf(HTMLButtonElement)
     await fireEvent.click(quickAddSubmit as HTMLButtonElement)
@@ -893,21 +965,12 @@ describe('TherapistClientsView', () => {
     }
 
     const { container } = renderView()
-    const card = await waitFor(() => {
-      const node = container.querySelector('.client-card')
-      expect(node).toBeInstanceOf(HTMLElement)
-      return node as HTMLElement
-    })
-    await openAccordionSection(card, 'Керування клієнтом')
-
-    const quickAddButton = await waitFor(() => {
-      const button = screen.getByRole('button', { name: 'Додати задачу' })
-      expect(button).toBeInstanceOf(HTMLButtonElement)
-      return button as HTMLButtonElement
-    })
-
+    const { clientsPanel } = getPanels(container)
+    await selectClientRowByName(clientsPanel, 'Test Client')
+    const card = await screen.findByRole('dialog', { name: 'Картка клієнта' })
+    const quickAddButton = within(card).getByRole('button', { name: 'Додати задачу' })
     await fireEvent.click(quickAddButton)
-    const quickAddModal = await screen.findByRole('dialog')
+    const quickAddModal = await screen.findByRole('dialog', { name: 'Додати задачу' })
     const quickAddInput = quickAddModal.querySelector('.quick-add-modal__content input.input')
     const quickAddSubmit = quickAddModal.querySelector('.quick-add-modal__actions .btn')
     expect(quickAddInput).toBeInstanceOf(HTMLInputElement)
@@ -1364,7 +1427,7 @@ describe('TherapistClientsView', () => {
     expect(within(firstCard).queryByRole('button', { name: 'Відкрити зошит' })).not.toBeInTheDocument()
     expect(within(firstCard).getByText('Доступ, статус, завершення')).toBeInTheDocument()
     await openAccordionSection(firstCard, 'Керування клієнтом')
-    expect(within(firstCard).getByRole('button', { name: 'Додати задачу' })).toBeInTheDocument()
+    expect(within(firstCard).queryByRole('button', { name: 'Додати задачу' })).not.toBeInTheDocument()
     expect(within(firstCard).getByRole('button', { name: 'Завершити роботу' })).toBeInTheDocument()
     expect(within(firstCard).queryByRole('button', { name: 'Архівувати' })).not.toBeInTheDocument()
     expect(clientsPanel).not.toHaveTextContent('ACTIVE')

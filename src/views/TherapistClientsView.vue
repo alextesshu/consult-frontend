@@ -1516,14 +1516,6 @@
                 <p class="muted">Клієнт має доступ до кабінету.</p>
               </div>
               <button
-                class="btn btn--ghost btn--sm"
-                type="button"
-                :disabled="!relationClientId(client) || isQuickAddLoading(relationClientId(client))"
-                @click="openClientPracticeBoardModal(relationClientId(client))"
-              >
-                {{ isQuickAddLoading(relationClientId(client)) ? 'Додаємо…' : 'Додати задачу' }}
-              </button>
-              <button
                 v-if="client.state !== 'ARCHIVED'"
                 class="btn btn--ghost btn--sm"
                 type="button"
@@ -1569,6 +1561,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="client-management-title"
+      :inert="quickAddModalOpen || undefined"
     >
       <button
         class="manual-client-modal__backdrop"
@@ -1586,6 +1579,15 @@
             </p>
           </div>
           <div class="client-management-modal__header-actions">
+            <button
+              ref="clientQuickAddButton"
+              class="btn btn--ghost btn--sm"
+              type="button"
+              :disabled="!clientQuickAddId || isQuickAddLoading(clientQuickAddId)"
+              @click="openClientPracticeBoardModal(clientQuickAddId)"
+            >
+              Додати задачу
+            </button>
             <button
               v-if="canCreateSessionForClient(clientManagementClient)"
               class="btn btn--sm"
@@ -3524,6 +3526,14 @@ const manualSessionClientBadge = computed(() => {
 })
 
 const clientManagementClient = computed(() => clientManagementModal.value.client)
+const clientQuickAddButton = ref<HTMLButtonElement | null>(null)
+const clientQuickAddId = computed(() => {
+  const client = clientManagementClient.value
+  if (!client || clientListState(client) === 'ARCHIVED') return 0
+  const id = isManualClientRecord(client) ? Number(client.user_id) : relationClientId(client)
+  const relation = clientIndex.value.get(id)
+  return relation && relation.state !== 'ARCHIVED' ? id : 0
+})
 
 const clientManagementTabs: Array<{ key: ClientManagementSection; label: string }> = [
   { key: 'overview', label: 'Огляд' },
@@ -7345,13 +7355,19 @@ function openClientPracticeBoardModal(clientId: number) {
 
 function closeClientPracticeBoardModal() {
   if (isQuickAddLoading(quickAddDraftClientId.value || 0)) return
+  resetClientPracticeBoardModal()
+}
+
+function resetClientPracticeBoardModal() {
   quickAddModalError.value = ''
   quickAddModalOpen.value = false
   quickAddDraftClientId.value = null
+  void nextTick(() => clientQuickAddButton.value?.focus())
 }
 
 async function submitClientPracticeBoardQuickAdd(title: string) {
   const clientId = quickAddDraftClientId.value || 0
+  if (clientId !== clientQuickAddId.value) return
   await addClientToPracticeBoard(clientId, title)
 }
 
@@ -7366,8 +7382,7 @@ async function addClientToPracticeBoard(clientId: number, title: string) {
       title: title.trim(),
       related_client_id: clientId,
     })
-    quickAddModalOpen.value = false
-    quickAddDraftClientId.value = null
+    resetClientPracticeBoardModal()
     toast.success('Задачу додано. Вона доступна в розділі «Задачі».')
     if (boardId === null) void refreshBoardCapabilities(true)
   } catch (err) {
