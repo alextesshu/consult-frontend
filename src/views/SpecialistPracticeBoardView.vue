@@ -2,8 +2,8 @@
   <section class="practice-board">
     <header class="practice-board__hero">
       <div>
-        <div class="badge">ЗАДАЧІ</div>
-        <h1 class="title practice-board__title">Задачі</h1>
+        <div class="badge">ЗАВДАННЯ</div>
+        <h1 class="title practice-board__title">Завдання</h1>
         <p class="muted practice-board__subtitle">
           Наступні кроки, нагадування й задачі по клієнтах та сесіях — в одному місці.
         </p>

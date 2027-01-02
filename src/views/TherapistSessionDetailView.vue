@@ -2658,7 +2658,7 @@ async function submitSessionPracticeBoardQuickAdd(title: string) {
       source_id: context?.source_id ?? targetSession.id,
     })
     quickAddModalOpen.value = false
-    toast.success('Задачу додано. Вона доступна в розділі «Задачі».')
+    toast.success('Задачу додано. Вона доступна в розділі «Завдання».')
     if (boardId === null) void refreshBoardCapabilities(true)
   } catch (err) {
     const failure = getPracticeBoardWriteFailure(err)

@@ -781,7 +781,7 @@ describe('App shell', () => {
       'Запити без реєстрації',
       'Сесії та календар',
       'Власний блог',
-      'Задачі',
+      'Завдання',
     ] as const
     for (const label of descriptiveProductItems) {
       expect(within(productColumn).getByText(label)).toBeInTheDocument()
@@ -1046,7 +1046,7 @@ describe('App shell', () => {
       'href',
       '/cabinet/external-sessions#guest-requests'
     )
-    expect(within(sidebar).getByRole('link', { name: 'Задачі' })).toHaveAttribute(
+    expect(within(sidebar).getByRole('link', { name: 'Завдання' })).toHaveAttribute(
       'href',
       '/cabinet/practice-board'
     )
@@ -1069,7 +1069,7 @@ describe('App shell', () => {
     expect(linkLabels.indexOf('Клієнти')).toBe(linkLabels.indexOf('Профіль') + 1)
     expect(linkLabels.indexOf('Розклад')).toBe(linkLabels.indexOf('Клієнти') + 1)
     expect(linkLabels.indexOf('Запити')).toBe(linkLabels.indexOf('Сесії') + 1)
-    expect(linkLabels.indexOf('Задачі')).toBe(linkLabels.indexOf('Запити') + 1)
+    expect(linkLabels.indexOf('Завдання')).toBe(linkLabels.indexOf('Запити') + 1)
   })
 
   it('uses all pending guest requests count for the specialist requests sidebar badge', async () => {
@@ -1213,7 +1213,7 @@ describe('App shell', () => {
     })
 
     const sidebar = screen.getByRole('navigation', { name: 'Навігація кабінету спеціаліста' })
-    expect(within(sidebar).getByRole('link', { name: 'Задачі' })).toHaveClass('is-active')
+    expect(within(sidebar).getByRole('link', { name: 'Завдання' })).toHaveClass('is-active')
     expect(within(sidebar).getByRole('link', { name: 'Сесії' })).not.toHaveClass('is-active')
   })
 
@@ -1264,7 +1264,7 @@ describe('App shell', () => {
       'href',
       '/cabinet/external-sessions#guest-requests'
     )
-    expect(within(drawer).getByRole('link', { name: 'Задачі' })).toHaveAttribute(
+    expect(within(drawer).getByRole('link', { name: 'Завдання' })).toHaveAttribute(
       'href',
       '/cabinet/practice-board'
     )
@@ -1284,7 +1284,7 @@ describe('App shell', () => {
     expect(drawerLinkLabels.indexOf('Клієнти')).toBe(drawerLinkLabels.indexOf('Профіль') + 1)
     expect(drawerLinkLabels.indexOf('Розклад')).toBe(drawerLinkLabels.indexOf('Клієнти') + 1)
     expect(drawerLinkLabels.indexOf('Запити')).toBe(drawerLinkLabels.indexOf('Сесії') + 1)
-    expect(drawerLinkLabels.indexOf('Задачі')).toBe(drawerLinkLabels.indexOf('Запити') + 1)
+    expect(drawerLinkLabels.indexOf('Завдання')).toBe(drawerLinkLabels.indexOf('Запити') + 1)
   })
 
   it('keeps existing cabinet routes rendering inside the specialist shell', async () => {

@@ -1026,7 +1026,7 @@ describe('TherapistSessionDetailView', () => {
         source_id: 42,
       })
       expect(mockToast.success).toHaveBeenCalledWith(
-        'Задачу додано. Вона доступна в розділі «Задачі».'
+        'Задачу додано. Вона доступна в розділі «Завдання».'
       )
     })
   })
@@ -1080,7 +1080,7 @@ describe('TherapistSessionDetailView', () => {
         source_id: 42,
       })
       expect(mockToast.success).toHaveBeenCalledWith(
-        'Задачу додано. Вона доступна в розділі «Задачі».'
+        'Задачу додано. Вона доступна в розділі «Завдання».'
       )
     })
   })
@@ -1175,7 +1175,7 @@ describe('TherapistSessionDetailView', () => {
       expect(mockedFetchCapabilities).toHaveBeenCalledTimes(2)
       expect(mockToast.success).not.toHaveBeenCalled()
     } else {
-      expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Задачі».')
+      expect(mockToast.success).toHaveBeenCalledWith('Задачу додано. Вона доступна в розділі «Завдання».')
     }
   })
 

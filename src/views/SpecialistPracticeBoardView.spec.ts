@@ -256,8 +256,8 @@ describe('SpecialistPracticeBoardView', () => {
 
     const { container } = renderPracticeBoard()
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Задачі' })).toBeInTheDocument()
-    expect(screen.getByText('ЗАДАЧІ')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Завдання' })).toBeInTheDocument()
+    expect(screen.getByText('ЗАВДАННЯ')).toBeInTheDocument()
     expect(
       screen.getByText('Наступні кроки, нагадування й задачі по клієнтах та сесіях — в одному місці.')
     ).toBeInTheDocument()

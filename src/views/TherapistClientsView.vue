@@ -7383,7 +7383,7 @@ async function addClientToPracticeBoard(clientId: number, title: string) {
       related_client_id: clientId,
     })
     resetClientPracticeBoardModal()
-    toast.success('Задачу додано. Вона доступна в розділі «Задачі».')
+    toast.success('Задачу додано. Вона доступна в розділі «Завдання».')
     if (boardId === null) void refreshBoardCapabilities(true)
   } catch (err) {
     const failure = getPracticeBoardWriteFailure(err)

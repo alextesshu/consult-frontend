@@ -154,6 +154,14 @@ watch(
 .quick-add-modal__content {
   position: relative;
   width: min(520px, 100%);
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: clamp(16px, 4vw, 22px);
+  border: 1px solid var(--pc-border);
+  border-radius: var(--pc-radius-panel);
+  background: var(--pc-bg-card, #fff);
+  box-shadow: var(--pc-shadow-float);
   display: grid;
   gap: 12px;
 }
