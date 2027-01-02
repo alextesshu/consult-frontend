@@ -1,7 +1,7 @@
 <template>
-  <div v-if="open" class="quick-add-modal" @keydown.esc="emit('cancel')">
-    <div class="quick-add-modal__backdrop" @click="emit('cancel')"></div>
-    <section class="quick-add-modal__content panel" role="dialog" aria-modal="true" aria-label="Додати задачу">
+  <div v-if="open" class="quick-add-modal" @keydown.esc.stop.prevent="cancel" @keydown.tab="trapFocus">
+    <div class="quick-add-modal__backdrop" @click="cancel"></div>
+    <section ref="dialogRef" class="quick-add-modal__content panel" role="dialog" aria-modal="true" aria-label="Додати задачу" tabindex="-1">
       <div class="quick-add-modal__header">
         <h3 class="quick-add-modal__title">Додати задачу</h3>
         <p class="muted quick-add-modal__subtitle">{{ subtitle }}</p>
@@ -70,8 +70,32 @@ const emit = defineEmits<{
 }>()
 
 const inputRef = ref<HTMLInputElement | null>(null)
+const dialogRef = ref<HTMLElement | null>(null)
 const titleDraft = ref('')
 const fieldError = ref('')
+
+function cancel() {
+  if (!props.pending) emit('cancel')
+}
+
+function trapFocus(event: KeyboardEvent) {
+  const dialog = dialogRef.value
+  if (!dialog) return
+  const controls = Array.from(dialog.querySelectorAll<HTMLElement>('input:not(:disabled), button:not(:disabled)'))
+  const first = controls[0]
+  const last = controls.at(-1)
+  if (!first || !last) {
+    event.preventDefault()
+    dialog.focus()
+    return
+  }
+  const active = document.activeElement
+  if (active === dialog || (event.shiftKey ? active === first : active === last)) {
+    event.preventDefault()
+    const target = event.shiftKey ? last : first
+    target.focus()
+  }
+}
 
 function resetForm() {
   titleDraft.value = ''
@@ -99,6 +123,7 @@ watch(
     fieldError.value = ''
     await nextTick()
     if (!blocked) inputRef.value?.focus()
+    else dialogRef.value?.focus()
   }
 )
 
